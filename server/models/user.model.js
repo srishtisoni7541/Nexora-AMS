@@ -12,7 +12,6 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
       trim: true,
     },
@@ -57,9 +56,19 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    profileImage: {
+      type: String,
+      default: null,
+    },
+
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    isDeleted: {
+      type: Boolean,
+      default: false,
     },
 
     tokenVersion: {
@@ -70,6 +79,13 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Email unique within an organization
+userSchema.index(
+  { organization: 1, email: 1 },
+  { unique: true }
+);
+
+// Employee code unique within an organization
 userSchema.index(
   { organization: 1, employeeCode: 1 },
   {

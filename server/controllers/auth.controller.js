@@ -1,21 +1,10 @@
-import { loginService, registerService } from "../services/auth.service.js";
 
-
-export const registerController = async (req, res, next) => {
-  try {
-    const user = await registerService(req.body);
-
-    return res.status(201).json({
-      success: true,
-      message: "Employee registered successfully",
-      data: user,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-
+import {
+  loginService,
+  logoutService,
+  getCurrentUserService,
+  changePasswordService,
+} from "../services/auth.service.js";
 
 export const loginController = async (req, res, next) => {
   try {
@@ -24,19 +13,61 @@ export const loginController = async (req, res, next) => {
     const result = await loginService({
       email,
       password,
-      organizationKey
+      organizationKey,
     });
 
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      data: {
-        accessToken: result.accessToken,
-        user: result.user,
-      },
+      data: result,
     });
   } catch (error) {
     next(error);
   }
 };
 
+export const logoutController = async (req, res, next) => {
+  try {
+    await logoutService(req.user._id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Logout successful",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCurrentUserController = async (req, res, next) => {
+  try {
+    const user = await getCurrentUserService(req.user._id);
+
+    return res.status(200).json({
+      success: true,
+      message: "User profile fetched successfully",
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changePasswordController = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    await changePasswordService(
+      req.user._id,
+      currentPassword,
+      newPassword
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully. Please login again.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};

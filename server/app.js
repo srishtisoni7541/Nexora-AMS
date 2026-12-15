@@ -7,6 +7,7 @@ import env from "./config/env.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
 import authRoutes from './routes/auth.routes.js';
 import organisationRoutes from './routes/organisation.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 
 
@@ -41,6 +42,7 @@ app.get("/api/health", (req, res) => {
 });
 app.use("/api/v1/auth",authRoutes);
 app.use("/api/v1/organisation",organisationRoutes);
+app.use("/api/v1/admin",adminRoutes);
 
 // Error middleware (keep last)
 app.use(errorMiddleware);
