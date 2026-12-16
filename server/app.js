@@ -9,6 +9,8 @@ import authRoutes from './routes/auth.routes.js';
 import organisationRoutes from './routes/organisation.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 
+import attendanceRoutes from './routes/attendance.routes.js';
+
 
 
 const app = express();
@@ -43,6 +45,9 @@ app.get("/api/health", (req, res) => {
 app.use("/api/v1/auth",authRoutes);
 app.use("/api/v1/organisation",organisationRoutes);
 app.use("/api/v1/admin",adminRoutes);
+
+// attendance routes
+app.use("/api/v1/attendance", attendanceRoutes);
 
 // Error middleware (keep last)
 app.use(errorMiddleware);

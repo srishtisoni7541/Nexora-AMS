@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const officeSchema = new mongoose.Schema(
@@ -48,8 +47,12 @@ const officeSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 officeSchema.index({ organization: 1, isActive: 1 });

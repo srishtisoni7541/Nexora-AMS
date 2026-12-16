@@ -6,84 +6,111 @@ const locationSchema = new mongoose.Schema(
     latitude: {
       type: Number,
       required: true,
+      min: -90,
+      max: 90,
     },
 
     longitude: {
       type: Number,
       required: true,
+      min: -180,
+      max: 180,
     },
 
     accuracy: {
       type: Number,
       required: true,
+      min: 0,
     },
   },
   { _id: false }
 );
 
-const breakSchema = new mongoose.Schema(
-  {
-    startedAt: {
-      type: Date,
-      required: true,
+const breakSchema = new mongoose.Schema({
+  startedAt: {
+    type: Date,
+    required: true,
+  },
+
+  endedAt: {
+    type: Date,
+    default: null,
+  },
+
+  startLocation: {
+    type: locationSchema,
+    required: true,
+  },
+
+  endLocation: {
+    type: locationSchema,
+    default: null,
+  },
+
+  durationSeconds: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+});
+
+const sessionSchema = new mongoose.Schema({
+  office: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Office",
+    required: true,
+  },
+
+  checkInAt: {
+    type: Date,
+    required: true,
+  },
+
+  checkOutAt: {
+    type: Date,
+    default: null,
+  },
+
+  checkInLocation: {
+    type: locationSchema,
+    required: true,
+  },
+
+  checkOutLocation: {
+    type: locationSchema,
+    default: null,
+  },
+
+  checkoutSource: {
+    type: String,
+    enum: ["manual", "geofence", "auto", "admin"],
+    default: null,
+  },
+
+  autoCheckoutReview: {
+    status: {
+      type: String,
+      enum: ["not_required", "pending", "approved", "rejected"],
+      default: "not_required",
     },
 
-    endedAt: {
-      type: Date,
-      default: null,
-    },
-
-    startLocation: {
-      type: locationSchema,
-      required: true,
-    },
-
-    endLocation: {
-      type: locationSchema,
-      default: null,
-    },
-
-    durationSeconds: {
-      type: Number,
-      default: 0,
-    },
-  }
-);
-
-const sessionSchema = new mongoose.Schema(
-  {
-    office: {
+    reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Office",
-      required: true,
-    },
-
-    checkInAt: {
-      type: Date,
-      required: true,
-    },
-
-    checkOutAt: {
-      type: Date,
+      ref: "User",
       default: null,
     },
 
-    checkInLocation: {
-      type: locationSchema,
-      required: true,
-    },
-
-    checkOutLocation: {
-      type: locationSchema,
+    reviewedAt: {
+      type: Date,
       default: null,
     },
+  },
 
-    breaks: {
-      type: [breakSchema],
-      default: [],
-    },
-  }
-);
+  breaks: {
+    type: [breakSchema],
+    default: [],
+  },
+});
 
 const attendanceSchema = new mongoose.Schema(
   {
@@ -91,14 +118,12 @@ const attendanceSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
     },
 
     organization: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Organisation",
       required: true,
-      index: true,
     },
 
     date: {
@@ -120,10 +145,16 @@ const attendanceSchema = new mongoose.Schema(
     outsideReadings: {
       type: Number,
       default: 0,
+      min: 0,
     },
 
     outsideSince: {
       type: Date,
+      default: null,
+    },
+
+    lastLocation: {
+      type: locationSchema,
       default: null,
     },
 
@@ -135,11 +166,13 @@ const attendanceSchema = new mongoose.Schema(
     totalWorkingSeconds: {
       type: Number,
       default: 0,
+      min: 0,
     },
 
     totalBreakSeconds: {
       type: Number,
       default: 0,
+      min: 0,
     },
 
     policySnapshot: {
@@ -180,12 +213,22 @@ const attendanceSchema = new mongoose.Schema(
 );
 
 attendanceSchema.index(
-  { employee: 1, date: 1 },
+  {
+    organization: 1,
+    employee: 1,
+    date: 1,
+  },
   { unique: true }
 );
 
-attendanceSchema.index({ organization: 1, date: 1 });
+attendanceSchema.index({
+  organization: 1,
+  date: 1,
+});
 
-const Attendance = mongoose.model("Attendance", attendanceSchema);
+const Attendance = mongoose.model(
+  "Attendance",
+  attendanceSchema
+);
 
 export default Attendance;

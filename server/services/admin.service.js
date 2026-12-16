@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Department from "../models/department.model.js";
+import Office from "../models/office.model.js";
+import CompanyPolicy from "../models/companyPolicy.model.js";
 
 const createError = (message, statusCode = 400) => {
   const error = new Error(message);
@@ -817,4 +819,417 @@ export const deleteDepartmentService = async (
     isActive: department.isActive,
     isDeleted: department.isDeleted,
   };
+};
+
+
+export const createOfficeService = async (
+  data,
+  organizationId,
+  adminId
+) => {
+  const {
+    name,
+    address,
+    latitude,
+    longitude,
+    radius = 100,
+  } = data;
+
+  if (!name?.trim()) {
+    throw createError("Office name is required");
+  }
+
+  if (
+    latitude === undefined ||
+    longitude === undefined
+  ) {
+    throw createError("Latitude and longitude are required");
+  }
+
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  const officeRadius = Number(radius);
+
+  if (
+    !Number.isFinite(lat) ||
+    lat < -90 ||
+    lat > 90
+  ) {
+    throw createError("Invalid latitude");
+  }
+
+  if (
+    !Number.isFinite(lng) ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    throw createError("Invalid longitude");
+  }
+
+  if (
+    !Number.isFinite(officeRadius) ||
+    officeRadius < 10 ||
+    officeRadius > 1000
+  ) {
+    throw createError("Radius must be between 10 and 1000 meters");
+  }
+
+  const existingOffice = await Office.findOne({
+    organization: organizationId,
+    name: name.trim(),
+  });
+
+  if (existingOffice) {
+    throw createError("Office already exists", 409);
+  }
+
+  const office = await Office.create({
+    name: name.trim(),
+    address: address?.trim() || "",
+    organization: organizationId,
+
+    location: {
+      latitude: lat,
+      longitude: lng,
+    },
+
+    radius: officeRadius,
+  });
+
+  return office;
+};
+
+
+export const getOfficesService = async (
+  organizationId,
+  { page = 1, limit = 10, search = "" } = {}
+) => {
+  page = Math.max(1, Number(page) || 1);
+  limit = Math.min(100, Math.max(1, Number(limit) || 10));
+
+  const query = {
+    organization: organizationId,
+  };
+
+  if (search.trim()) {
+    query.$or = [
+      { name: { $regex: search.trim(), $options: "i" } },
+      { address: { $regex: search.trim(), $options: "i" } },
+    ];
+  }
+
+  const [offices, total] = await Promise.all([
+    Office.find(query)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+
+    Office.countDocuments(query),
+  ]);
+
+  return {
+    offices,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+
+export const updateOfficeService = async (
+  officeId,
+  organizationId,
+  data
+) => {
+  if (!mongoose.isValidObjectId(officeId)) {
+    throw createError("Invalid office ID");
+  }
+
+  const office = await Office.findOne({
+    _id: officeId,
+    organization: organizationId,
+  });
+
+  if (!office) {
+    throw createError("Office not found", 404);
+  }
+
+  const { name, address, latitude, longitude, radius } = data;
+
+  if (name !== undefined) {
+    if (typeof name !== "string" || !name.trim()) {
+      throw createError("Office name cannot be empty");
+    }
+
+    office.name = name.trim();
+  }
+
+  if (address !== undefined) {
+    if (typeof address !== "string") {
+      throw createError("Address must be a string");
+    }
+
+    office.address = address.trim();
+  }
+
+  if (latitude !== undefined) {
+    const lat = Number(latitude);
+
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+      throw createError("Invalid latitude");
+    }
+
+    office.location.latitude = lat;
+  }
+
+  if (longitude !== undefined) {
+    const lng = Number(longitude);
+
+    if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+      throw createError("Invalid longitude");
+    }
+
+    office.location.longitude = lng;
+  }
+
+  if (radius !== undefined) {
+    const officeRadius = Number(radius);
+
+    if (
+      !Number.isFinite(officeRadius) ||
+      officeRadius < 10 ||
+      officeRadius > 1000
+    ) {
+      throw createError("Radius must be between 10 and 1000 meters");
+    }
+
+    office.radius = officeRadius;
+  }
+
+  await office.save();
+
+  return office;
+};
+
+
+export const updateOfficeStatusService = async (
+  officeId,
+  organizationId,
+  isActive
+) => {
+  if (!mongoose.isValidObjectId(officeId)) {
+    throw createError("Invalid office ID");
+  }
+
+  if (typeof isActive !== "boolean") {
+    throw createError("isActive must be true or false");
+  }
+
+  const office = await Office.findOne({
+    _id: officeId,
+    organization: organizationId,
+  });
+
+  if (!office) {
+    throw createError("Office not found", 404);
+  }
+
+  office.isActive = isActive;
+
+  await office.save();
+
+  return office;
+};
+
+
+export const deleteOfficeService = async (
+  officeId,
+  organizationId
+) => {
+  if (!mongoose.isValidObjectId(officeId)) {
+    throw createError("Invalid office ID");
+  }
+
+  const office = await Office.findOne({
+    _id: officeId,
+    organization: organizationId,
+    isDeleted: { $ne: true },
+  });
+
+  if (!office) {
+    throw createError("Office not found", 404);
+  }
+
+  office.isActive = false;
+  office.isDeleted = true;
+
+  await office.save();
+
+  return {
+    id: office._id,
+    name: office.name,
+    isActive: office.isActive,
+    isDeleted: office.isDeleted,
+  };
+};
+
+
+// company policy
+
+
+export const createCompanyPolicyService = async (
+  data,
+  organizationId,
+  adminId
+) => {
+  // Check existing policy
+  const existingPolicy = await CompanyPolicy.findOne({
+    organization: organizationId,
+  });
+
+  if (existingPolicy) {
+    throw createError("Company policy already exists", 409);
+  }
+
+  const policy = await CompanyPolicy.create({
+    organization: organizationId,
+
+    timezone: data.timezone,
+
+    officeTiming: data.officeTiming,
+
+    latePolicy: data.latePolicy,
+
+    lunchPolicy: data.lunchPolicy,
+
+    geofencePolicy: data.geofencePolicy,
+
+    autoCheckout: data.autoCheckout,
+
+    overtimePolicy: data.overtimePolicy,
+
+    halfDayPolicy: data.halfDayPolicy,
+
+    updatedBy: adminId,
+  });
+
+  return policy;
+};
+
+
+export const getCompanyPolicyService = async (organizationId) => {
+  const policy = await CompanyPolicy.findOne({
+    organization: organizationId,
+  }).populate("updatedBy", "name email");
+
+  if (!policy) {
+    throw createError("Company policy not found", 404);
+  }
+
+  return policy;
+};
+
+
+
+export const updateCompanyPolicyService = async (
+  organizationId,
+  adminId,
+  data
+) => {
+  const policy = await CompanyPolicy.findOne({
+    organization: organizationId,
+  });
+
+  if (!policy) {
+    throw createError("Company policy not found", 404);
+  }
+
+  const allowedFields = {
+    officeTiming: [
+      "startTime",
+      "endTime",
+      "workingDays",
+      "requiredWorkingMinutes",
+    ],
+
+    latePolicy: [
+      "enabled",
+      "gracePeriodMinutes",
+    ],
+
+    lunchPolicy: [
+      "enabled",
+      "mode",
+      "maxDurationMinutes",
+      "allowMultipleBreaks",
+      "requireManualStart",
+      "requireManualEnd",
+    ],
+
+    geofencePolicy: [
+      "enabled",
+      "defaultRadius",
+      "maxGpsAccuracy",
+      "exitConfirmationCount",
+      "exitConfirmationSeconds",
+    ],
+
+    autoCheckout: [
+      "enabled",
+      "requireAdminReview",
+    ],
+
+    overtimePolicy: [
+      "enabled",
+      "minimumOvertimeMinutes",
+    ],
+
+    halfDayPolicy: [
+      "enabled",
+      "minimumWorkingMinutes",
+    ],
+  };
+
+  // Update timezone
+  if (data.timezone !== undefined) {
+    if (
+      typeof data.timezone !== "string" ||
+      !data.timezone.trim()
+    ) {
+      throw createError("Invalid timezone");
+    }
+
+    policy.timezone = data.timezone.trim();
+  }
+
+  // Update nested policy sections
+  for (const section of Object.keys(allowedFields)) {
+    if (data[section] === undefined) continue;
+
+    if (
+      !data[section] ||
+      typeof data[section] !== "object" ||
+      Array.isArray(data[section])
+    ) {
+      throw createError(`Invalid ${section} configuration`);
+    }
+
+    for (const field of allowedFields[section]) {
+      if (data[section][field] !== undefined) {
+        policy.set(
+          `${section}.${field}`,
+          data[section][field]
+        );
+      }
+    }
+  }
+
+  policy.updatedBy = adminId;
+
+  await policy.save();
+
+  return policy;
 };
