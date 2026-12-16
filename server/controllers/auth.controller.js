@@ -1,9 +1,10 @@
-
 import {
   loginService,
   logoutService,
   getCurrentUserService,
   changePasswordService,
+  getMyProfileService,
+  updateMyProfileService,
 } from "../services/auth.service.js";
 
 export const loginController = async (req, res, next) => {
@@ -57,15 +58,39 @@ export const changePasswordController = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
-    await changePasswordService(
-      req.user._id,
-      currentPassword,
-      newPassword
-    );
+    await changePasswordService(req.user._id, currentPassword, newPassword);
 
     return res.status(200).json({
       success: true,
       message: "Password changed successfully. Please login again.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyProfileController = async (req, res, next) => {
+  try {
+    const user = await getMyProfileService(req.user._id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile fetched successfully",
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateMyProfileController = async (req, res, next) => {
+  try {
+    const user = await updateMyProfileService(req.user._id, req.body);
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      data: user,
     });
   } catch (error) {
     next(error);

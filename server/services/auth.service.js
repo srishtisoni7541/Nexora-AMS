@@ -196,3 +196,104 @@ export const changePasswordService = async (
 
   return true;
 };
+
+
+
+
+// ================= GET MY PROFILE =================
+
+export const getMyProfileService = async (userId) => {
+  const user = await User.findOne({
+    _id: userId,
+    isActive: true,
+    isDeleted: { $ne: true },
+  })
+    .select("-passwordHash -tokenVersion")
+    .populate("organization", "name");
+
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return user;
+};
+
+// ================= UPDATE MY PROFILE =================
+
+export const updateMyProfileService = async (userId, data) => {
+  const allowedFields = [
+    "name",
+    "phone",
+    "designation",
+    "profileImage",
+  ];
+
+  const updates = {};
+
+  for (const field of allowedFields) {
+    if (data[field] !== undefined) {
+      updates[field] = data[field];
+    }
+  }
+
+  if (Object.keys(updates).length === 0) {
+    const error = new Error("No valid fields provided for update");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (updates.name !== undefined) {
+    if (typeof updates.name !== "string" || !updates.name.trim()) {
+      const error = new Error("Name cannot be empty");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    updates.name = updates.name.trim();
+  }
+
+  if (updates.phone !== undefined) {
+    if (typeof updates.phone !== "string") {
+      const error = new Error("Phone must be a string");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    updates.phone = updates.phone.trim();
+  }
+
+  if (updates.designation !== undefined) {
+    if (typeof updates.designation !== "string") {
+      const error = new Error("Designation must be a string");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    updates.designation = updates.designation.trim();
+  }
+
+  const user = await User.findOneAndUpdate(
+    {
+      _id: userId,
+      isActive: true,
+      isDeleted: { $ne: true },
+    },
+    {
+      $set: updates,
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  ).select("-passwordHash -tokenVersion");
+
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return user;
+};

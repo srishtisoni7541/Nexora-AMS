@@ -2,7 +2,7 @@
 import { Router } from "express";
 import authMiddleware from "../middlewares/auth.middlware.js";
 import authorizeRoles from "../middlewares/role.middleware.js";
-import { createEmployeeController, deleteEmployeeController, getEmployeeByIdController, getEmployeesController, updateEmployeeController, updateEmployeeStatusController } from "../controllers/admin.controller.js";
+import { createEmployeeController, deleteEmployeeController, deleteManagerController, getEmployeeByIdController, getEmployeesController, getManagerByIdController, getManagersController, updateEmployeeController, updateEmployeeStatusController, updateManagerController, updateManagerStatusController } from "../controllers/admin.controller.js";
 
 
 
@@ -23,5 +23,10 @@ router.patch("/employees/:id", updateEmployeeController);
 router.patch("/employees/:id/status", updateEmployeeStatusController);
 
 router.delete("/employees/:id", deleteEmployeeController);
+router.get("/managers", getManagersController);
+router.get("/managers/:id", getManagerByIdController);
+router.patch("/managers/:id", updateManagerController);
+router.patch("/managers/:id/status", updateManagerStatusController);
+router.delete("/managers/:id", deleteManagerController);
 
 export default router;

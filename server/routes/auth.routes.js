@@ -1,13 +1,11 @@
-
 import { Router } from "express";
-
-
 
 import {
   loginController,
   logoutController,
   getCurrentUserController,
   changePasswordController,
+  updateMyProfileController,
 } from "../controllers/auth.controller.js";
 import authMiddleware from "../middlewares/auth.middlware.js";
 
@@ -20,6 +18,7 @@ router.post("/login", loginController);
 router.use(authMiddleware);
 
 router.post("/logout", logoutController);
+router.patch("/me", updateMyProfileController);
 router.get("/me", getCurrentUserController);
 router.patch("/change-password", changePasswordController);
 
