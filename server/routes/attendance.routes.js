@@ -2,7 +2,7 @@
 import express from "express";
 import authMiddleware from "../middlewares/auth.middlware.js";
 import authorizeRoles from "../middlewares/role.middleware.js";
-import { checkInController, checkOutController, endLunchController, startLunchController, trackLocationController } from "../controllers/attendance.controller.js";
+import { checkInController, checkOutController, endLunchController, getMyAttendanceHistoryController, getOrganizationAttendanceHistoryController, startLunchController, trackLocationController } from "../controllers/attendance.controller.js";
 
 
 const router = express.Router();
@@ -37,6 +37,18 @@ router.post(
   "/end-lunch",
   authorizeRoles("employee", "manager"),
   endLunchController
+);
+
+router.get(
+  "/my-history",
+  authorizeRoles("employee", "manager"),
+  getMyAttendanceHistoryController
+);
+
+router.get(
+  "/organization-history",
+  authorizeRoles("manager"),
+  getOrganizationAttendanceHistoryController
 );
 
 export default router;

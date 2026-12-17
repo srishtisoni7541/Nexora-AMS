@@ -746,3 +746,157 @@ export const endLunchService = async ({
       : "Lunch / break ended successfully",
   };
 };
+
+
+
+
+
+const getHistoryFilters = ({ fromDate, toDate, status }) => {
+  const filter = {};
+
+  if (fromDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+      throw createError("Invalid fromDate format. Use YYYY-MM-DD");
+    }
+
+    filter.date = { ...filter.date, $gte: fromDate };
+  }
+
+  if (toDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+      throw createError("Invalid toDate format. Use YYYY-MM-DD");
+    }
+
+    filter.date = { ...filter.date, $lte: toDate };
+  }
+
+  if (fromDate && toDate && fromDate > toDate) {
+    throw createError("fromDate cannot be greater than toDate");
+  }
+
+  if (status) {
+    const allowedStatuses = [
+      "present",
+      "on_lunch",
+      "checked_out",
+    ];
+
+    if (!allowedStatuses.includes(status)) {
+      throw createError("Invalid attendance status");
+    }
+
+    filter.status = status;
+  }
+
+  return filter;
+};
+
+const getPagination = ({ page = 1, limit = 10 }) => {
+  const currentPage = Math.max(1, Number(page) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(limit) || 10));
+
+  return {
+    page: currentPage,
+    limit: pageSize,
+    skip: (currentPage - 1) * pageSize,
+  };
+};
+
+
+// ==========================================
+// 6. EMPLOYEE / MANAGER OWN ATTENDANCE HISTORY
+// ==========================================
+
+export const getMyAttendanceHistoryService = async ({
+  employeeId,
+  organizationId,
+  fromDate,
+  toDate,
+  status,
+  page,
+  limit,
+}) => {
+  const filters = getHistoryFilters({
+    fromDate,
+    toDate,
+    status,
+  });
+
+  const pagination = getPagination({ page, limit });
+
+  const query = {
+    employee: employeeId,
+    organization: organizationId,
+    ...filters,
+  };
+
+  const [records, totalRecords] = await Promise.all([
+    Attendance.find(query)
+      .sort({ date: -1 })
+      .skip(pagination.skip)
+      .limit(pagination.limit)
+      .populate("sessions.office", "name")
+      .lean(),
+
+    Attendance.countDocuments(query),
+  ]);
+
+  return {
+    records,
+    pagination: {
+      currentPage: pagination.page,
+      limit: pagination.limit,
+      totalRecords,
+      totalPages: Math.ceil(totalRecords / pagination.limit),
+    },
+  };
+};
+
+
+// ==========================================
+// 7. ADMIN ORGANIZATION ATTENDANCE HISTORY
+// ==========================================
+
+export const getOrganizationAttendanceHistoryService = async ({
+  organizationId,
+  fromDate,
+  toDate,
+  status,
+  page,
+  limit,
+}) => {
+  const filters = getHistoryFilters({
+    fromDate,
+    toDate,
+    status,
+  });
+
+  const pagination = getPagination({ page, limit });
+
+  const query = {
+    organization: organizationId,
+    ...filters,
+  };
+
+  const [records, totalRecords] = await Promise.all([
+    Attendance.find(query)
+      .sort({ date: -1 })
+      .skip(pagination.skip)
+      .limit(pagination.limit)
+      .populate("employee", "name email employeeCode department designation")
+      .populate("sessions.office", "name")
+      .lean(),
+
+    Attendance.countDocuments(query),
+  ]);
+
+  return {
+    records,
+    pagination: {
+      currentPage: pagination.page,
+      limit: pagination.limit,
+      totalRecords,
+      totalPages: Math.ceil(totalRecords / pagination.limit),
+    },
+  };
+};

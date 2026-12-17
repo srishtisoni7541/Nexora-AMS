@@ -1,4 +1,4 @@
-import { checkInService, checkOutService, endLunchService, startLunchService, trackEmployeeLocationService } from "../services/attendance.service.js";
+import { checkInService, checkOutService, endLunchService, getMyAttendanceHistoryService, getOrganizationAttendanceHistoryService, startLunchService, trackEmployeeLocationService } from "../services/attendance.service.js";
 
 
 export const checkInController = async (req, res) => {
@@ -154,6 +154,53 @@ export const endLunchController = async (req, res) => {
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Lunch end failed",
+    });
+  }
+};
+
+
+
+export const getMyAttendanceHistoryController = async (req, res) => {
+  try {
+    const result = await getMyAttendanceHistoryService({
+      employeeId: req.user._id,
+      organizationId: req.user.organization,
+      ...req.query,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Attendance history fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to fetch attendance history",
+    });
+  }
+};
+
+
+export const getOrganizationAttendanceHistoryController = async (
+  req,
+  res
+) => {
+  try {
+    const result = await getOrganizationAttendanceHistoryService({
+      organizationId: req.user.organization,
+      ...req.query,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Organization attendance history fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to fetch organization attendance",
     });
   }
 };
