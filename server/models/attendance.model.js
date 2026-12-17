@@ -208,6 +208,41 @@ const attendanceSchema = new mongoose.Schema(
       ],
       default: [],
     },
+
+correctionHistory: {
+  type: [
+    {
+      sessionId: {
+        type: mongoose.Schema.Types.ObjectId,
+        required: true,
+      },
+
+      previousCheckInAt: Date,
+      updatedCheckInAt: Date,
+
+      previousCheckOutAt: Date,
+      updatedCheckOutAt: Date,
+
+      reason: {
+        type: String,
+        required: true,
+      },
+
+      correctedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+      },
+
+      correctedAt: {
+        type: Date,
+        default: Date.now,
+      },
+    },
+  ],
+  default: [],
+},
+
   },
   { timestamps: true }
 );

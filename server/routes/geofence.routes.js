@@ -9,7 +9,7 @@ const router = express.Router();
 router.post(
   "/check",
   authMiddleware,
-  authorizeRoles("employee"),
+  authorizeRoles("employee", "manager"),
   checkGeofenceController
 );
 

@@ -2,7 +2,7 @@
 import express from "express";
 import authMiddleware from "../middlewares/auth.middlware.js";
 import authorizeRoles from "../middlewares/role.middleware.js";
-import { checkInController, checkOutController, endLunchController, getMyAttendanceHistoryController, getOrganizationAttendanceHistoryController, startLunchController, trackLocationController } from "../controllers/attendance.controller.js";
+import { checkInController, checkOutController, correctAttendanceController, endLunchController, getAdminAttendanceDashboardController, getMyAttendanceHistoryController, getMyTodayAttendanceController, getOrganizationAttendanceHistoryController, getPendingAutoCheckoutReviewsController, getUnresolvedExceptionsController, resolveAttendanceExceptionController, reviewAutoCheckoutController, startLunchController, trackLocationController } from "../controllers/attendance.controller.js";
 
 
 const router = express.Router();
@@ -51,4 +51,50 @@ router.get(
   getOrganizationAttendanceHistoryController
 );
 
+// Admin: pending auto-checkout reviews
+router.get(
+  "/admin/pending-reviews",
+  authorizeRoles("admin"),
+  getPendingAutoCheckoutReviewsController
+);
+
+// Admin: approve or reject auto-checkout
+router.patch(
+  "/admin/:attendanceId/sessions/:sessionId/review",
+  authorizeRoles("admin"),
+  reviewAutoCheckoutController
+);
+
+// Admin: get unresolved exceptions
+router.get(
+  "/admin/exceptions",
+  authorizeRoles("admin"),
+  getUnresolvedExceptionsController
+);
+
+// Admin: resolve attendance exception
+router.patch(
+  "/admin/:attendanceId/exceptions/:exceptionId/resolve",
+  authorizeRoles("admin"),
+  resolveAttendanceExceptionController
+);
+
+router.get(
+  "/admin/dashboard",
+  authorizeRoles("admin"),
+  getAdminAttendanceDashboardController
+);
+
+router.patch(
+  "/admin/:attendanceId/sessions/:sessionId/correction",
+  authorizeRoles("admin"),
+  correctAttendanceController
+);
+
+
+router.get(
+  "/me/today",
+  authorizeRoles("employee", "manager"),
+  getMyTodayAttendanceController
+);
 export default router;

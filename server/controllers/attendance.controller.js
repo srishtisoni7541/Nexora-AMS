@@ -1,4 +1,4 @@
-import { checkInService, checkOutService, endLunchService, getMyAttendanceHistoryService, getOrganizationAttendanceHistoryService, startLunchService, trackEmployeeLocationService } from "../services/attendance.service.js";
+import { checkInService, checkOutService, correctAttendanceService, endLunchService, getAdminAttendanceDashboardService, getMyAttendanceHistoryService, getMyTodayAttendanceService, getOrganizationAttendanceHistoryService, getPendingAutoCheckoutReviewsService, getUnresolvedExceptionsService, resolveAttendanceExceptionService, reviewAutoCheckoutService, startLunchService, trackEmployeeLocationService } from "../services/attendance.service.js";
 
 
 export const checkInController = async (req, res) => {
@@ -204,3 +204,211 @@ export const getOrganizationAttendanceHistoryController = async (
     });
   }
 };
+
+
+
+// ==========================================
+// GET PENDING AUTO-CHECKOUT REVIEWS
+// ==========================================
+
+export const getPendingAutoCheckoutReviewsController = async (
+  req,
+  res
+) => {
+  try {
+    const result = await getPendingAutoCheckoutReviewsService({
+      organizationId: req.user.organization,
+      ...req.query,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Pending checkout reviews fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to fetch pending reviews",
+    });
+  }
+};
+
+
+// ==========================================
+// APPROVE / REJECT AUTO-CHECKOUT
+// ==========================================
+
+export const reviewAutoCheckoutController = async (req, res) => {
+  try {
+    const { decision } = req.body;
+    const { attendanceId, sessionId } = req.params;
+
+    const result = await reviewAutoCheckoutService({
+      attendanceId,
+      sessionId,
+      organizationId: req.user.organization,
+      adminId: req.user._id,
+      decision,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Checkout review failed",
+    });
+  }
+};
+
+
+// ==========================================
+// GET UNRESOLVED EXCEPTIONS
+// ==========================================
+
+export const getUnresolvedExceptionsController = async (
+  req,
+  res
+) => {
+  try {
+    const result = await getUnresolvedExceptionsService({
+      organizationId: req.user.organization,
+      ...req.query,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Attendance exceptions fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to fetch exceptions",
+    });
+  }
+};
+
+
+// ==========================================
+// RESOLVE ATTENDANCE EXCEPTION
+// ==========================================
+
+export const resolveAttendanceExceptionController = async (
+  req,
+  res
+) => {
+  try {
+    const { attendanceId, exceptionId } = req.params;
+
+    const result = await resolveAttendanceExceptionService({
+      attendanceId,
+      exceptionId,
+      organizationId: req.user.organization,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to resolve exception",
+    });
+  }
+};
+
+
+
+
+
+export const getAdminAttendanceDashboardController = async (
+  req,
+  res
+) => {
+  try {
+    const result = await getAdminAttendanceDashboardService({
+      organizationId: req.user.organization,
+      date: req.query.date,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Attendance dashboard fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Dashboard fetch failed",
+    });
+  }
+};
+
+
+
+
+export const correctAttendanceController = async (req, res) => {
+  try {
+    const { attendanceId, sessionId } = req.params;
+
+    const {
+      checkInAt,
+      checkOutAt,
+      reason,
+    } = req.body;
+
+    const result = await correctAttendanceService({
+      attendanceId,
+      sessionId,
+      organizationId: req.user.organization,
+      adminId: req.user._id,
+      checkInAt,
+      checkOutAt,
+      reason,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Attendance correction failed",
+    });
+  }
+};
+
+
+
+
+export const getMyTodayAttendanceController = async (req, res) => {
+  try {
+    const result = await getMyTodayAttendanceService({
+      employeeId: req.user._id,
+      organizationId: req.user.organization,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to fetch today's attendance",
+    });
+  }
+};
+
+
+
