@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -25,6 +24,10 @@ const userSchema = new mongoose.Schema(
     employeeCode: {
       type: String,
       trim: true,
+      set: (value) => {
+        if (typeof value !== "string") return value;
+        return value.trim() || undefined;
+      },
     },
 
     role: {
@@ -76,14 +79,11 @@ const userSchema = new mongoose.Schema(
       default: 0,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Email unique within an organization
-userSchema.index(
-  { organization: 1, email: 1 },
-  { unique: true }
-);
+userSchema.index({ organization: 1, email: 1 }, { unique: true });
 
 // Employee code unique within an organization
 userSchema.index(

@@ -1,0 +1,948 @@
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  Search,
+  Plus,
+  Users,
+  UserCheck,
+  UserX,
+  Building2,
+  Eye,
+  Pencil,
+  Power,
+  X,
+  Mail,
+  Phone,
+  Briefcase,
+  Hash,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  Trash2,
+  RefreshCw,
+  LockKeyhole,
+} from "lucide-react";
+
+import { useAdmin } from "../../context/AdminContext";
+import {
+  showSuccess,
+  showError,
+  getFriendlyError,
+} from "../../utils/toast";
+
+const emptyForm = {
+  name: "",
+  email: "",
+  password: "",
+  employeeCode: "",
+  department: "",
+  designation: "",
+  phone: "",
+};
+
+const departments = [
+  "Engineering",
+  "Human Resources",
+  "Finance",
+  "Marketing",
+  "Sales",
+  "Operations",
+];
+
+function Employee() {
+  const {
+    employees,
+    loading,
+    error,
+    fetchEmployees,
+    createEmployee,
+    updateEmployee,
+    updateEmployeeStatus,
+    deleteEmployee,
+  } = useAdmin();
+
+  const [search, setSearch] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [viewEmployee, setViewEmployee] = useState(null);
+
+  const [formData, setFormData] = useState(emptyForm);
+  const [formLoading, setFormLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const pageSize = 5;
+
+  // FETCH EMPLOYEES
+  useEffect(() => {
+    fetchEmployees().catch((err) => {
+      console.error("Employee fetch error:", err);
+    });
+  }, [fetchEmployees]);
+
+  // FILTER EMPLOYEES
+  const filteredEmployees = useMemo(() => {
+    return employees.filter((employee) => {
+      const searchValue = search.toLowerCase();
+
+      const matchesSearch =
+        employee.name?.toLowerCase().includes(searchValue) ||
+        employee.email?.toLowerCase().includes(searchValue) ||
+        employee.employeeCode?.toLowerCase().includes(searchValue);
+
+      const matchesDepartment =
+        departmentFilter === "All" ||
+        employee.department === departmentFilter;
+
+      const matchesStatus =
+        statusFilter === "All" ||
+        (statusFilter === "Active" && employee.isActive) ||
+        (statusFilter === "Inactive" && !employee.isActive);
+
+      return matchesSearch && matchesDepartment && matchesStatus;
+    });
+  }, [employees, search, departmentFilter, statusFilter]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredEmployees.length / pageSize)
+  );
+
+  const paginatedEmployees = filteredEmployees.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
+  const activeCount = employees.filter(
+    (employee) => employee.isActive
+  ).length;
+
+  const inactiveCount = employees.length - activeCount;
+
+  const departmentCount = new Set(
+    employees.map((employee) => employee.department).filter(Boolean)
+  ).size;
+
+  // OPEN ADD MODAL
+  const handleAdd = () => {
+    setSelectedEmployee(null);
+    setFormData(emptyForm);
+    setModalOpen(true);
+  };
+
+  // OPEN EDIT MODAL
+  const handleEdit = (employee) => {
+    setSelectedEmployee(employee);
+
+    setFormData({
+      name: employee.name || "",
+      email: employee.email || "",
+      password: "",
+      employeeCode: employee.employeeCode || "",
+      department: employee.department || "",
+      designation: employee.designation || "",
+      phone: employee.phone || "",
+    });
+
+    setModalOpen(true);
+  };
+
+  // HANDLE INPUT CHANGE
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // CREATE / UPDATE EMPLOYEE
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!selectedEmployee && !formData.password.trim()) {
+      showError("Employee password is required.");
+      return;
+    }
+
+    if (!selectedEmployee && formData.password.length < 8) {
+      showError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    try {
+      setFormLoading(true);
+
+      const payload = {
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        employeeCode: formData.employeeCode.trim(),
+        department: formData.department,
+        designation: formData.designation.trim(),
+        phone: formData.phone.trim(),
+      };
+
+      if (selectedEmployee) {
+        await updateEmployee(selectedEmployee._id, payload);
+
+        showSuccess("Employee updated successfully!");
+      } else {
+        await createEmployee({
+          ...payload,
+          password: formData.password,
+        });
+
+        showSuccess("Employee created successfully!");
+      }
+
+      setModalOpen(false);
+      setSelectedEmployee(null);
+      setFormData(emptyForm);
+    } catch (err) {
+      showError(getFriendlyError(err));
+    } finally {
+      setFormLoading(false);
+    }
+  };
+
+  // TOGGLE EMPLOYEE STATUS
+  const handleToggleStatus = async (employee) => {
+    const nextStatus = !employee.isActive;
+
+    try {
+      await updateEmployeeStatus(employee._id, nextStatus);
+
+      showSuccess(
+        nextStatus
+          ? "Employee activated successfully!"
+          : "Employee deactivated successfully!"
+      );
+    } catch (err) {
+      showError(getFriendlyError(err));
+    }
+  };
+
+  // ARCHIVE EMPLOYEE
+  const handleDelete = async (employee) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to archive ${employee.name}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteEmployee(employee._id);
+
+      showSuccess("Employee archived successfully!");
+    } catch (err) {
+      showError(getFriendlyError(err));
+    }
+  };
+
+  // EMPLOYEE INITIALS
+  const getInitials = (name = "") =>
+    name
+      .split(" ")
+      .filter(Boolean)
+      .map((word) => word[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+
+  const avatarColors = [
+    "bg-blue-100 text-blue-700",
+    "bg-purple-100 text-purple-700",
+    "bg-orange-100 text-orange-700",
+    "bg-pink-100 text-pink-700",
+    "bg-emerald-100 text-emerald-700",
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+
+      {/* HEADER */}
+      <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
+            <Building2 size={16} />
+            <span>Admin</span>
+            <span>/</span>
+            <span className="font-medium text-blue-600">
+              Employees
+            </span>
+          </div>
+
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+            Employees
+          </h1>
+
+          <p className="mt-1 text-sm text-slate-500">
+            Manage your organization's employees and their information.
+          </p>
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={() => fetchEmployees().catch(() => {})}
+            disabled={loading}
+            title="Refresh employees"
+            className="rounded-xl border border-slate-200 bg-white p-3 text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={19}
+              className={loading ? "animate-spin" : ""}
+            />
+          </button>
+
+          <button
+            onClick={handleAdd}
+            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
+          >
+            <Plus size={19} />
+            Add Employee
+          </button>
+        </div>
+      </div>
+
+      {/* STAT CARDS */}
+      <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Total Employees"
+          value={employees.length}
+          icon={Users}
+          iconClass="bg-blue-50 text-blue-600"
+        />
+
+        <StatCard
+          title="Active Employees"
+          value={activeCount}
+          icon={UserCheck}
+          iconClass="bg-emerald-50 text-emerald-600"
+        />
+
+        <StatCard
+          title="Inactive Employees"
+          value={inactiveCount}
+          icon={UserX}
+          iconClass="bg-orange-50 text-orange-600"
+        />
+
+        <StatCard
+          title="Departments"
+          value={departmentCount}
+          icon={Building2}
+          iconClass="bg-purple-50 text-purple-600"
+        />
+      </div>
+
+      {/* EMPLOYEE TABLE */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+        {/* TABLE HEADER */}
+        <div className="border-b border-slate-200 p-5">
+          <div className="mb-5">
+            <h2 className="font-semibold text-slate-900">
+              All Employees
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              View and manage all employee records.
+            </p>
+          </div>
+
+          {/* SEARCH AND FILTERS */}
+          <div className="flex flex-col gap-3 lg:flex-row">
+            <div className="relative flex-1">
+              <Search
+                size={18}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Search name, email or employee code..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <div className="relative">
+                <Filter
+                  size={15}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+
+                <select
+                  value={departmentFilter}
+                  onChange={(e) => {
+                    setDepartmentFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-8 text-sm text-slate-700 outline-none focus:border-blue-500"
+                >
+                  <option value="All">All Departments</option>
+
+                  {departments.map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-blue-500"
+              >
+                <option value="All">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* ERROR STATE */}
+        {error && (
+          <div className="m-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+
+            <button
+              onClick={() => fetchEmployees().catch(() => {})}
+              className="ml-3 font-semibold underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* TABLE */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[850px] text-left">
+
+            <thead className="bg-slate-50">
+              <tr className="text-xs uppercase tracking-wider text-slate-500">
+                <th className="px-6 py-4 font-semibold">
+                  Employee
+                </th>
+
+                <th className="px-6 py-4 font-semibold">
+                  Employee Code
+                </th>
+
+                <th className="px-6 py-4 font-semibold">
+                  Department
+                </th>
+
+                <th className="px-6 py-4 font-semibold">
+                  Designation
+                </th>
+
+                <th className="px-6 py-4 font-semibold">
+                  Status
+                </th>
+
+                <th className="px-6 py-4 text-right font-semibold">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-slate-100">
+
+              {loading && employees.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="px-6 py-16 text-center">
+                    <RefreshCw
+                      size={28}
+                      className="mx-auto mb-3 animate-spin text-blue-600"
+                    />
+
+                    <p className="text-sm text-slate-500">
+                      Loading employees...
+                    </p>
+                  </td>
+                </tr>
+              ) : paginatedEmployees.length > 0 ? (
+                paginatedEmployees.map((employee, index) => (
+                  <tr
+                    key={employee._id}
+                    className="transition hover:bg-slate-50/80"
+                  >
+
+                    {/* EMPLOYEE */}
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                            avatarColors[index % avatarColors.length]
+                          }`}
+                        >
+                          {getInitials(employee.name)}
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">
+                            {employee.name}
+                          </p>
+
+                          <p className="mt-1 text-xs text-slate-500">
+                            {employee.email}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* EMPLOYEE CODE */}
+                    <td className="px-6 py-4">
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600">
+                        {employee.employeeCode || "—"}
+                      </span>
+                    </td>
+
+                    {/* DEPARTMENT */}
+                    <td className="px-6 py-4">
+                      <span className="text-sm text-slate-700">
+                        {employee.department || "—"}
+                      </span>
+                    </td>
+
+                    {/* DESIGNATION */}
+                    <td className="px-6 py-4">
+                      <span className="text-sm text-slate-600">
+                        {employee.designation || "—"}
+                      </span>
+                    </td>
+
+                    {/* STATUS */}
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                          employee.isActive
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            employee.isActive
+                              ? "bg-emerald-500"
+                              : "bg-slate-400"
+                          }`}
+                        />
+
+                        {employee.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+
+                    {/* ACTIONS */}
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-end gap-2">
+
+                        <button
+                          onClick={() => setViewEmployee(employee)}
+                          title="View employee"
+                          className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
+                        >
+                          <Eye size={17} />
+                        </button>
+
+                        <button
+                          onClick={() => handleEdit(employee)}
+                          title="Edit employee"
+                          className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
+                        >
+                          <Pencil size={17} />
+                        </button>
+
+                        <button
+                          onClick={() => handleToggleStatus(employee)}
+                          title={
+                            employee.isActive
+                              ? "Deactivate employee"
+                              : "Activate employee"
+                          }
+                          className="rounded-lg p-2 text-slate-500 transition hover:bg-orange-50 hover:text-orange-600"
+                        >
+                          <Power size={17} />
+                        </button>
+
+                        <button
+                          onClick={() => handleDelete(employee)}
+                          title="Archive employee"
+                          className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 size={17} />
+                        </button>
+
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="px-6 py-16 text-center">
+                    <Users
+                      size={35}
+                      className="mx-auto mb-3 text-slate-300"
+                    />
+
+                    <p className="font-semibold text-slate-700">
+                      No employees found
+                    </p>
+
+                    <p className="mt-1 text-sm text-slate-500">
+                      Try changing your search or filters.
+                    </p>
+                  </td>
+                </tr>
+              )}
+
+            </tbody>
+          </table>
+        </div>
+
+        {/* PAGINATION */}
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200 px-5 py-4 sm:flex-row">
+          <p className="text-sm text-slate-500">
+            Showing{" "}
+            <span className="font-semibold text-slate-800">
+              {filteredEmployees.length === 0
+                ? 0
+                : (currentPage - 1) * pageSize + 1}
+              {" - "}
+              {Math.min(
+                currentPage * pageSize,
+                filteredEmployees.length
+              )}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-slate-800">
+              {filteredEmployees.length}
+            </span>{" "}
+            employees
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((prev) => prev - 1)}
+              className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft size={18} />
+            </button>
+
+            <span className="px-3 text-sm font-medium text-slate-700">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((prev) => prev + 1)}
+              className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ADD / EDIT EMPLOYEE MODAL */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+          <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  {selectedEmployee
+                    ? "Edit Employee"
+                    : "Add New Employee"}
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Enter employee details below.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setModalOpen(false)}
+                disabled={formLoading}
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5 p-6">
+              <div className="grid gap-5 sm:grid-cols-2">
+
+                <FormField
+                  label="Full Name"
+                  icon={Users}
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Enter full name"
+                />
+
+                <FormField
+                  label="Email Address"
+                  icon={Mail}
+                  name="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="employee@company.com"
+                />
+
+                {/* PASSWORD - CREATE ONLY */}
+                {!selectedEmployee && (
+                  <FormField
+                    label="Password"
+                    icon={LockKeyhole}
+                    name="password"
+                    type="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    placeholder="Create employee password"
+                  />
+                )}
+
+                <FormField
+                  label="Employee Code"
+                  icon={Hash}
+                  name="employeeCode"
+                  value={formData.employeeCode}
+                  onChange={handleChange}
+                  placeholder="EMP006"
+                />
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                    Department
+                  </label>
+
+                  <select
+                    name="department"
+                    value={formData.department}
+                    onChange={handleChange}
+                    required
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500"
+                  >
+                    <option value="">Select department</option>
+
+                    {departments.map((department) => (
+                      <option key={department} value={department}>
+                        {department}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <FormField
+                  label="Designation"
+                  icon={Briefcase}
+                  name="designation"
+                  value={formData.designation}
+                  onChange={handleChange}
+                  placeholder="Enter designation"
+                />
+
+                <FormField
+                  label="Phone Number"
+                  icon={Phone}
+                  name="phone"
+                  type="tel"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  placeholder="Enter phone number"
+                />
+
+              </div>
+
+              <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  disabled={formLoading}
+                  className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={formLoading}
+                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {formLoading
+                    ? "Saving..."
+                    : selectedEmployee
+                      ? "Save Changes"
+                      : "Create Employee"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* VIEW EMPLOYEE MODAL */}
+      {viewEmployee && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-slate-900">
+                Employee Details
+              </h2>
+
+              <button
+                onClick={() => setViewEmployee(null)}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="mb-6 flex items-center gap-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-lg font-bold text-blue-700">
+                {getInitials(viewEmployee.name)}
+              </div>
+
+              <div>
+                <h3 className="font-bold text-slate-900">
+                  {viewEmployee.name}
+                </h3>
+
+                <p className="text-sm text-slate-500">
+                  {viewEmployee.designation || "No designation"}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {[
+                ["Email", viewEmployee.email],
+                ["Employee Code", viewEmployee.employeeCode],
+                ["Department", viewEmployee.department],
+                ["Designation", viewEmployee.designation],
+                ["Phone", viewEmployee.phone],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex justify-between gap-4 border-b border-slate-100 pb-3"
+                >
+                  <span className="text-sm text-slate-500">
+                    {label}
+                  </span>
+
+                  <span className="break-all text-right text-sm font-medium text-slate-800">
+                    {value || "Not available"}
+                  </span>
+                </div>
+              ))}
+
+              <div className="flex justify-between gap-4">
+                <span className="text-sm text-slate-500">
+                  Status
+                </span>
+
+                <span
+                  className={`text-sm font-semibold ${
+                    viewEmployee.isActive
+                      ? "text-emerald-600"
+                      : "text-slate-500"
+                  }`}
+                >
+                  {viewEmployee.isActive ? "Active" : "Inactive"}
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setViewEmployee(null)}
+              className="mt-6 w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+// REUSABLE STAT CARD
+function StatCard({ title, value, icon: Icon, iconClass }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-slate-500">{title}</p>
+
+          <h3 className="mt-2 text-2xl font-bold text-slate-900">
+            {value}
+          </h3>
+        </div>
+
+        <div className={`rounded-xl p-3 ${iconClass}`}>
+          <Icon size={22} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// REUSABLE FORM FIELD
+function FormField({
+  label,
+  icon: Icon,
+  name,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}) {
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+
+      <div className="relative">
+        <Icon
+          size={17}
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+
+        <input
+          type={type}
+          name={name}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          required
+          minLength={type === "password" ? 8 : undefined}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white"
+        />
+      </div>
+    </div>
+  );
+}
+
+export default Employee;

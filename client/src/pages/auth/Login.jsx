@@ -1,9 +1,26 @@
+
 import { useState } from "react";
-import { Eye, EyeOff, ShieldCheck, Clock3, MapPin } from "lucide-react";
-import { Link } from "react-router-dom";
+import {
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  Clock3,
+  MapPin,
+} from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  getFriendlyError,
+  showError,
+  showSuccess,
+} from "../../utils/toast";
+import useAuth from "../../hooks/useAuth";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [formData, setFormData] = useState({
     organizationKey: "",
@@ -11,6 +28,7 @@ function Login() {
     password: "",
   });
 
+  // HANDLE INPUT CHANGE
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -20,18 +38,56 @@ function Login() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  // HANDLE LOGIN
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log("Login form data:", formData);
+    try {
+      setLoading(true);
 
-    // Backend login integration will be added next.
+      const credentials = {
+        organizationKey: formData.organizationKey.trim().toUpperCase(),
+        email: formData.email.trim().toLowerCase(),
+        password: formData.password,
+      };
+
+      // Login through AuthContext
+      const result = await login(credentials);
+
+      showSuccess(`Welcome back, ${result.user.name}!`);
+
+      // Role-based redirect
+      const roleRoutes = {
+        admin: "/admin/dashboard",
+        manager: "/manager/dashboard",
+        employee: "/employee/dashboard",
+      };
+
+      navigate(roleRoutes[result.user.role] || "/login", {
+        replace: true,
+      });
+    } catch (err) {
+      if (err.message === "Access token not received from server") {
+        showError("Login response was incomplete. Please try again.");
+      } else if (
+        err.message === "User details missing in login response"
+      ) {
+        showError("User details missing. Please try again.");
+      } else if (!err.response) {
+        showError(getFriendlyError(err));
+      }
+
+      // API errors are already handled by Axios interceptor.
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl lg:grid-cols-2">
-        {/* Left branding section */}
+
+        {/* Left Branding Section */}
         <section className="relative hidden flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex">
           <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-blue-500/20 blur-3xl" />
           <div className="absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
@@ -43,7 +99,9 @@ function Login() {
               </div>
 
               <div>
-                <h1 className="text-xl font-bold tracking-wide">CWS-AMS</h1>
+                <h1 className="text-xl font-bold tracking-wide">
+                  CWS-AMS
+                </h1>
                 <p className="text-xs text-slate-400">
                   Attendance Management System
                 </p>
@@ -58,12 +116,14 @@ function Login() {
 
             <h2 className="mt-8 text-5xl font-bold leading-tight">
               Manage your
-              <span className="block text-blue-400">workforce smarter.</span>
+              <span className="block text-blue-400">
+                workforce smarter.
+              </span>
             </h2>
 
             <p className="mt-6 max-w-md text-base leading-7 text-slate-400">
-              Track attendance, manage office locations and simplify your team's
-              daily operations from one centralized platform.
+              Track attendance, manage office locations and simplify your
+              team's daily operations from one centralized platform.
             </p>
 
             <div className="mt-10 space-y-5">
@@ -71,6 +131,7 @@ function Login() {
                 <div className="rounded-xl bg-white/10 p-3">
                   <MapPin size={20} className="text-blue-400" />
                 </div>
+
                 <div>
                   <p className="font-medium">Smart geofencing</p>
                   <p className="text-sm text-slate-400">
@@ -83,6 +144,7 @@ function Login() {
                 <div className="rounded-xl bg-white/10 p-3">
                   <ShieldCheck size={20} className="text-blue-400" />
                 </div>
+
                 <div>
                   <p className="font-medium">Secure access</p>
                   <p className="text-sm text-slate-400">
@@ -98,16 +160,20 @@ function Login() {
           </p>
         </section>
 
-        {/* Right login section */}
+        {/* Right Login Section */}
         <section className="flex items-center justify-center px-6 py-12 sm:px-12">
           <div className="w-full max-w-md">
+
             <div className="mb-10 lg:hidden">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-blue-600 p-3 text-white">
                   <Clock3 size={22} />
                 </div>
+
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900">CWS-AMS</h1>
+                  <h1 className="text-xl font-bold text-slate-900">
+                    CWS-AMS
+                  </h1>
                   <p className="text-xs text-slate-500">
                     Attendance Management System
                   </p>
@@ -130,7 +196,8 @@ function Login() {
             </div>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-              {/* Organization key */}
+
+              {/* Organization Key */}
               <div>
                 <label
                   htmlFor="organizationKey"
@@ -205,16 +272,22 @@ function Login() {
                       showPassword ? "Hide password" : "Show password"
                     }
                   >
-                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                    {showPassword ? (
+                      <EyeOff size={19} />
+                    ) : (
+                      <Eye size={19} />
+                    )}
                   </button>
                 </div>
               </div>
 
+              {/* Submit */}
               <button
                 type="submit"
-                className="w-full rounded-xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.99]"
+                disabled={loading}
+                className="w-full rounded-xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Sign in
+                {loading ? "Signing in..." : "Sign in"}
               </button>
             </form>
 

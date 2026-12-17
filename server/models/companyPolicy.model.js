@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const companyPolicySchema = new mongoose.Schema(
@@ -19,16 +18,27 @@ const companyPolicySchema = new mongoose.Schema(
       startTime: {
         type: String,
         default: "09:00",
+        match: [/^([01]\d|2[0-3]):[0-5]\d$/, "Invalid start time"],
       },
 
       endTime: {
         type: String,
         default: "18:00",
+        match: [/^([01]\d|2[0-3]):[0-5]\d$/, "Invalid start time"],
       },
 
       workingDays: {
         type: [Number],
         default: [1, 2, 3, 4, 5, 6],
+        validate: {
+          validator: (days) =>
+            Array.isArray(days) &&
+            days.every(
+              (day) => Number.isInteger(day) && day >= 0 && day <= 6,
+            ) &&
+            new Set(days).size === days.length,
+          message: "Working days must be unique values between 0 and 6",
+        },
       },
 
       requiredWorkingMinutes: {
@@ -158,12 +168,9 @@ const companyPolicySchema = new mongoose.Schema(
       ref: "User",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-const CompanyPolicy = mongoose.model(
-  "CompanyPolicy",
-  companyPolicySchema
-);
+const CompanyPolicy = mongoose.model("CompanyPolicy", companyPolicySchema);
 
 export default CompanyPolicy;

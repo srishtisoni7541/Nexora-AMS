@@ -13,17 +13,24 @@ import {
   Clock3,
   ShieldCheck,
 } from "lucide-react";
-import { registerOrganization } from "../../services/organisation.services";
-import { showError, showSuccess } from "../../utils/toast";
 
+import useAuth from "../../hooks/useAuth";
+import {
+  getFriendlyError,
+  showError,
+  showSuccess,
+} from "../../utils/toast";
 
 function RegisterOrganization() {
+  const { register } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [organizationKey, setOrganizationKey] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const [formData, setFormData] = useState({
     organizationName: "",
@@ -34,6 +41,23 @@ function RegisterOrganization() {
     confirmPassword: "",
   });
 
+  // COPY ORGANIZATION KEY
+  const handleCopyKey = async () => {
+    try {
+      await navigator.clipboard.writeText(organizationKey);
+
+      setCopied(true);
+      showSuccess("Organization key copied successfully!");
+
+      setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch {
+      showError("Unable to copy. Please copy the key manually.");
+    }
+  };
+
+  // HANDLE INPUT CHANGE
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -43,78 +67,75 @@ function RegisterOrganization() {
     }));
   };
 
+  // REGISTER ORGANIZATION
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
+    setError("");
+    setOrganizationKey("");
 
-  setError("");
-  setOrganizationKey("");
+    if (formData.password !== formData.confirmPassword) {
+      showError("Your passwords do not match. Please check again.");
+      return;
+    }
 
-  if (formData.password !== formData.confirmPassword) {
-    showError("Your passwords do not match. Please check again.");
-    return;
-  }
+    if (formData.password.length < 8) {
+      showError("Password must contain at least 8 characters.");
+      return;
+    }
 
-  if (formData.password.length < 8) {
-    showError("Password must contain at least 8 characters.");
-    return;
-  }
+    const payload = {
+      organizationName: formData.organizationName.trim(),
+      organizationEmail: formData.organizationEmail.trim(),
+      adminName: formData.adminName.trim(),
+      adminEmail: formData.adminEmail.trim(),
+      adminPassword: formData.password,
+    };
 
-  const payload = {
-    organizationName: formData.organizationName.trim(),
-    organizationEmail: formData.organizationEmail.trim(),
-    adminName: formData.adminName.trim(),
-    adminEmail: formData.adminEmail.trim(),
-    adminPassword: formData.password,
+    try {
+      setLoading(true);
+
+      // Registration through AuthContext
+      const result = await register(payload);
+
+      const data = result?.data?.data ?? result?.data ?? result;
+
+      const generatedKey = data?.organization?.organizationKey;
+
+      if (!generatedKey) {
+        throw new Error("Organization key was not returned.");
+      }
+
+      setOrganizationKey(generatedKey);
+
+      showSuccess("Your organization has been created successfully!");
+    } catch (err) {
+      const message = getFriendlyError(err);
+
+      setError(message);
+
+      // Axios interceptor already displays API errors.
+      if (!err.response) {
+        showError(message);
+      } else if (err.message === "Organization key was not returned.") {
+        showError(
+          "Registration response was incomplete. Please contact support."
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
   };
-
-  try {
-    setLoading(true);
-
-    const result = await registerOrganization(payload);
-
-    const data = result?.data?.data ?? result?.data ?? result;
-
-    const generatedKey = data?.organization?.organizationKey;
-
-    if (!generatedKey) {
-      throw new Error("Organization key was not returned.");
-    }
-
-    setOrganizationKey(generatedKey);
-
-    showSuccess("Your organization has been created successfully!");
-
-  } catch (err) {
-    const message = getFriendlyError(err);
-
-    setError(message);
-
-    // Axios interceptor already displays API errors.
-    if (!err.response) {
-      showError(message);
-    } else if (err.message === "Organization key was not returned.") {
-      showError("Registration response was incomplete. Please contact support.");
-    }
-
-  } finally {
-    setLoading(false);
-  }
-};
-
 
   const inputClass =
     "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10";
 
-  const labelClass =
-    "mb-2 block text-sm font-medium text-slate-700";
+  const labelClass = "mb-2 block text-sm font-medium text-slate-700";
 
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-2">
-
       {/* Left Section */}
       <div className="relative hidden overflow-hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-600/20 blur-3xl" />
         <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-indigo-600/20 blur-3xl" />
 
@@ -144,8 +165,8 @@ const handleSubmit = async (e) => {
           </h2>
 
           <p className="mt-5 leading-7 text-slate-400">
-            Create your organization account and bring your entire
-            workforce onto one smart attendance management platform.
+            Create your organization account and bring your entire workforce
+            onto one smart attendance management platform.
           </p>
 
           <div className="mt-10 space-y-5">
@@ -170,7 +191,6 @@ const handleSubmit = async (e) => {
       {/* Right Section */}
       <div className="flex items-center justify-center px-5 py-10 sm:px-10">
         <div className="w-full max-w-xl">
-
           <div className="mb-8 lg:hidden">
             <h1 className="text-2xl font-bold text-slate-900">
               CWS-AMS
@@ -219,12 +239,21 @@ const handleSubmit = async (e) => {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    navigator.clipboard.writeText(organizationKey)
-                  }
-                  className="shrink-0 text-sm font-semibold text-blue-600"
+                  onClick={handleCopyKey}
+                  className={`flex shrink-0 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                    copied
+                      ? "bg-green-50 text-green-700"
+                      : "bg-blue-50 text-blue-600 hover:bg-blue-100"
+                  }`}
                 >
-                  Copy
+                  {copied ? (
+                    <>
+                      <CheckCircle2 size={16} />
+                      Copied
+                    </>
+                  ) : (
+                    "Copy"
+                  )}
                 </button>
               </div>
 
@@ -238,18 +267,17 @@ const handleSubmit = async (e) => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-7">
-
             {/* Organization Details */}
             <section>
               <div className="mb-5 flex items-center gap-2 border-b border-slate-200 pb-3">
                 <Building2 size={19} className="text-blue-600" />
+
                 <h3 className="font-semibold text-slate-800">
                   Organization Details
                 </h3>
               </div>
 
               <div className="space-y-4">
-
                 <div>
                   <label className={labelClass}>
                     Organization Name
@@ -288,7 +316,6 @@ const handleSubmit = async (e) => {
                     />
                   </div>
                 </div>
-
               </div>
             </section>
 
@@ -303,7 +330,6 @@ const handleSubmit = async (e) => {
               </div>
 
               <div className="space-y-4">
-
                 <div>
                   <label className={labelClass}>
                     Admin Full Name
@@ -344,9 +370,7 @@ const handleSubmit = async (e) => {
                 </div>
 
                 <div>
-                  <label className={labelClass}>
-                    Password
-                  </label>
+                  <label className={labelClass}>Password</label>
 
                   <div className="relative">
                     <LockKeyhole
@@ -418,7 +442,6 @@ const handleSubmit = async (e) => {
                     </button>
                   </div>
                 </div>
-
               </div>
             </section>
 
@@ -430,7 +453,6 @@ const handleSubmit = async (e) => {
               {loading ? "Creating Organization..." : "Create Organization"}
               {!loading && <ArrowRight size={18} />}
             </button>
-
           </form>
 
           <div className="mt-6 text-center text-sm text-slate-500">
@@ -454,7 +476,6 @@ const handleSubmit = async (e) => {
               Quick Setup
             </span>
           </div>
-
         </div>
       </div>
     </div>
