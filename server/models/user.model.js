@@ -48,6 +48,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    assignedOffice: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Office",
+      default: null,
+    },
 
     designation: {
       type: String,
@@ -93,7 +98,7 @@ userSchema.index(
     partialFilterExpression: {
       employeeCode: { $type: "string" },
     },
-  }
+  },
 );
 
 const User = mongoose.model("User", userSchema);

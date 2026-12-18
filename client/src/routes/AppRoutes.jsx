@@ -8,6 +8,8 @@ import ManagerDashboard from "../pages/manager/Dashboard";
 import EmployeeDashboard from "../pages/employee/Dashboard";
 import OfficeManagement from "../pages/admin/OfficeManagement";
 import Employee from "../pages/admin/Employee";
+import MyAttendance from "../pages/employee/MyAttendance";
+import CompanyPolicy from "../pages/admin/CompanyPolicy";
 
 function AppRoutes() {
   return (
@@ -52,10 +54,27 @@ function AppRoutes() {
         }
       />
       <Route
-  path="/admin/employees"
+        path="/admin/employees"
+        element={
+          <ProtectedRoute allowedRole={["admin"]}>
+            <Employee />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee/attendance"
+        element={
+          <ProtectedRoute allowedRole={["employee"]}>
+            <MyAttendance />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+  path="/admin/company-policy"
   element={
     <ProtectedRoute allowedRole={["admin"]}>
-      <Employee />
+      <CompanyPolicy />
     </ProtectedRoute>
   }
 />

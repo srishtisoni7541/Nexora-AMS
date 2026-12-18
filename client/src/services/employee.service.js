@@ -3,6 +3,7 @@ import api from "./api";
 
 export const getEmployeesService = async (params = {}) => {
   const response = await api.get("/admin/employees", { params });
+  console.log(response.data);
   return response.data;
 };
 

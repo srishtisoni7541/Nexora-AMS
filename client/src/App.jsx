@@ -2,6 +2,7 @@ import { Toaster } from "sonner";
 import AppRoutes from "./routes/AppRoutes";
 import { AuthProvider } from "./context/AuthContext";
 import { AdminProvider } from "./context/AdminContext";
+import { AttendanceProvider } from "./context/AttendanceContext";
 
 function App() {
   return (
@@ -10,7 +11,9 @@ function App() {
       <AuthProvider>
         <AdminProvider>
           {" "}
-          <AppRoutes />
+         <AttendanceProvider>
+           <AppRoutes />
+         </AttendanceProvider>
         </AdminProvider>
       </AuthProvider>
     </>

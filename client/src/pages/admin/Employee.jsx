@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -29,6 +28,8 @@ import {
   showError,
   getFriendlyError,
 } from "../../utils/toast";
+import ConfirmDialog from "../../components/common/ConfirmDialogue";
+import { getOffices } from "../../services/office.service";
 
 const emptyForm = {
   name: "",
@@ -38,6 +39,7 @@ const emptyForm = {
   department: "",
   designation: "",
   phone: "",
+  assignedOffice: "",
 };
 
 const departments = [
@@ -51,7 +53,7 @@ const departments = [
 
 function Employee() {
   const {
-    employees,
+    employees = [],
     loading,
     error,
     fetchEmployees,
@@ -61,28 +63,87 @@ function Employee() {
     deleteEmployee,
   } = useAdmin();
 
+  // FILTER STATES
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
 
+  // MODAL STATES
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [viewEmployee, setViewEmployee] = useState(null);
 
+  // FORM STATES
   const [formData, setFormData] = useState(emptyForm);
   const [formLoading, setFormLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
 
+  // OFFICE STATES
+  const [offices, setOffices] = useState([]);
+  const [officeLoading, setOfficeLoading] = useState(false);
+
+  // PAGINATION
+  const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
 
-  // FETCH EMPLOYEES
+  // DELETE STATES
+  const [deleteEmployeeData, setDeleteEmployeeData] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // FETCH OFFICES
+  const fetchOfficeList = async () => {
+    try {
+      setOfficeLoading(true);
+
+      const result = await getOffices({});
+
+      setOffices(
+        (result?.offices || []).filter(
+          (office) => office.isActive !== false
+        )
+      );
+    } catch (err) {
+      console.error("Office fetch error:", err);
+      showError(getFriendlyError(err));
+    } finally {
+      setOfficeLoading(false);
+    }
+  };
+
   useEffect(() => {
-    fetchEmployees().catch((err) => {
+    fetchOfficeList();
+  }, []);
+
+  // FETCH EMPLOYEES
+  const fetchEmployeeList = async () => {
+    const params = {
+      page: 1,
+      limit: 100,
+      search: search.trim(),
+      department:
+        departmentFilter === "All" ? "" : departmentFilter,
+    };
+
+    if (statusFilter === "Active") {
+      params.isActive = "true";
+    } else if (statusFilter === "Inactive") {
+      params.isActive = "false";
+    }
+
+    return fetchEmployees(params);
+  };
+
+  useEffect(() => {
+    fetchEmployeeList().catch((err) => {
       console.error("Employee fetch error:", err);
     });
-  }, [fetchEmployees]);
+  }, [
+    fetchEmployees,
+    search,
+    departmentFilter,
+    statusFilter,
+  ]);
 
-  // FILTER EMPLOYEES
+  // LOCAL FILTERING
   const filteredEmployees = useMemo(() => {
     return employees.filter((employee) => {
       const searchValue = search.toLowerCase();
@@ -101,10 +162,20 @@ function Employee() {
         (statusFilter === "Active" && employee.isActive) ||
         (statusFilter === "Inactive" && !employee.isActive);
 
-      return matchesSearch && matchesDepartment && matchesStatus;
+      return (
+        matchesSearch &&
+        matchesDepartment &&
+        matchesStatus
+      );
     });
-  }, [employees, search, departmentFilter, statusFilter]);
+  }, [
+    employees,
+    search,
+    departmentFilter,
+    statusFilter,
+  ]);
 
+  // PAGINATION
   const totalPages = Math.max(
     1,
     Math.ceil(filteredEmployees.length / pageSize)
@@ -115,14 +186,25 @@ function Employee() {
     currentPage * pageSize
   );
 
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  // STATISTICS
   const activeCount = employees.filter(
     (employee) => employee.isActive
   ).length;
 
-  const inactiveCount = employees.length - activeCount;
+  const inactiveCount = employees.filter(
+    (employee) => !employee.isActive
+  ).length;
 
   const departmentCount = new Set(
-    employees.map((employee) => employee.department).filter(Boolean)
+    employees
+      .map((employee) => employee.department)
+      .filter(Boolean)
   ).size;
 
   // OPEN ADD MODAL
@@ -144,6 +226,10 @@ function Employee() {
       department: employee.department || "",
       designation: employee.designation || "",
       phone: employee.phone || "",
+      assignedOffice:
+        employee.assignedOffice?._id ||
+        employee.assignedOffice ||
+        "",
     });
 
     setModalOpen(true);
@@ -168,8 +254,16 @@ function Employee() {
       return;
     }
 
-    if (!selectedEmployee && formData.password.length < 8) {
+    if (
+      !selectedEmployee &&
+      formData.password.length < 8
+    ) {
       showError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    if (!formData.assignedOffice) {
+      showError("Please select an assigned office.");
       return;
     }
 
@@ -183,10 +277,14 @@ function Employee() {
         department: formData.department,
         designation: formData.designation.trim(),
         phone: formData.phone.trim(),
+        assignedOffice: formData.assignedOffice,
       };
 
       if (selectedEmployee) {
-        await updateEmployee(selectedEmployee._id, payload);
+        await updateEmployee(
+          selectedEmployee._id,
+          payload
+        );
 
         showSuccess("Employee updated successfully!");
       } else {
@@ -201,6 +299,9 @@ function Employee() {
       setModalOpen(false);
       setSelectedEmployee(null);
       setFormData(emptyForm);
+      setCurrentPage(1);
+
+      await fetchEmployeeList();
     } catch (err) {
       showError(getFriendlyError(err));
     } finally {
@@ -208,37 +309,54 @@ function Employee() {
     }
   };
 
-  // TOGGLE EMPLOYEE STATUS
+  // ACTIVATE / DEACTIVATE EMPLOYEE
   const handleToggleStatus = async (employee) => {
     const nextStatus = !employee.isActive;
 
     try {
-      await updateEmployeeStatus(employee._id, nextStatus);
+      await updateEmployeeStatus(
+        employee._id,
+        nextStatus
+      );
 
       showSuccess(
         nextStatus
           ? "Employee activated successfully!"
           : "Employee deactivated successfully!"
       );
+
+      await fetchEmployeeList();
+
+      setCurrentPage(1);
     } catch (err) {
       showError(getFriendlyError(err));
     }
   };
 
-  // ARCHIVE EMPLOYEE
-  const handleDelete = async (employee) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to archive ${employee.name}?`
-    );
+  // OPEN DELETE DIALOG
+  const handleDelete = (employee) => {
+    setDeleteEmployeeData(employee);
+  };
 
-    if (!confirmed) return;
+  // CONFIRM DELETE / ARCHIVE
+  const handleConfirmDelete = async () => {
+    if (!deleteEmployeeData) return;
 
     try {
-      await deleteEmployee(employee._id);
+      setDeleteLoading(true);
+
+      await deleteEmployee(deleteEmployeeData._id);
 
       showSuccess("Employee archived successfully!");
+
+      setDeleteEmployeeData(null);
+      setCurrentPage(1);
+
+      await fetchEmployeeList();
     } catch (err) {
       showError(getFriendlyError(err));
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -286,7 +404,10 @@ function Employee() {
 
         <div className="flex gap-3">
           <button
-            onClick={() => fetchEmployees().catch(() => {})}
+            onClick={() => {
+              fetchEmployeeList().catch(console.error);
+              fetchOfficeList();
+            }}
             disabled={loading}
             title="Refresh employees"
             className="rounded-xl border border-slate-200 bg-white p-3 text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
@@ -388,10 +509,15 @@ function Employee() {
                   }}
                   className="rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-8 text-sm text-slate-700 outline-none focus:border-blue-500"
                 >
-                  <option value="All">All Departments</option>
+                  <option value="All">
+                    All Departments
+                  </option>
 
                   {departments.map((department) => (
-                    <option key={department} value={department}>
+                    <option
+                      key={department}
+                      value={department}
+                    >
                       {department}
                     </option>
                   ))}
@@ -420,7 +546,9 @@ function Employee() {
             {error}
 
             <button
-              onClick={() => fetchEmployees().catch(() => {})}
+              onClick={() =>
+                fetchEmployeeList().catch(() => {})
+              }
               className="ml-3 font-semibold underline"
             >
               Retry
@@ -431,7 +559,6 @@ function Employee() {
         {/* TABLE */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left">
-
             <thead className="bg-slate-50">
               <tr className="text-xs uppercase tracking-wider text-slate-500">
                 <th className="px-6 py-4 font-semibold">
@@ -464,7 +591,10 @@ function Employee() {
 
               {loading && employees.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-16 text-center">
+                  <td
+                    colSpan="6"
+                    className="px-6 py-16 text-center"
+                  >
                     <RefreshCw
                       size={28}
                       className="mx-auto mb-3 animate-spin text-blue-600"
@@ -481,8 +611,6 @@ function Employee() {
                     key={employee._id}
                     className="transition hover:bg-slate-50/80"
                   >
-
-                    {/* EMPLOYEE */}
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div
@@ -505,28 +633,24 @@ function Employee() {
                       </div>
                     </td>
 
-                    {/* EMPLOYEE CODE */}
                     <td className="px-6 py-4">
                       <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600">
                         {employee.employeeCode || "—"}
                       </span>
                     </td>
 
-                    {/* DEPARTMENT */}
                     <td className="px-6 py-4">
                       <span className="text-sm text-slate-700">
                         {employee.department || "—"}
                       </span>
                     </td>
 
-                    {/* DESIGNATION */}
                     <td className="px-6 py-4">
                       <span className="text-sm text-slate-600">
                         {employee.designation || "—"}
                       </span>
                     </td>
 
-                    {/* STATUS */}
                     <td className="px-6 py-4">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
@@ -543,16 +667,19 @@ function Employee() {
                           }`}
                         />
 
-                        {employee.isActive ? "Active" : "Inactive"}
+                        {employee.isActive
+                          ? "Active"
+                          : "Inactive"}
                       </span>
                     </td>
 
-                    {/* ACTIONS */}
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
 
                         <button
-                          onClick={() => setViewEmployee(employee)}
+                          onClick={() =>
+                            setViewEmployee(employee)
+                          }
                           title="View employee"
                           className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
                         >
@@ -568,13 +695,19 @@ function Employee() {
                         </button>
 
                         <button
-                          onClick={() => handleToggleStatus(employee)}
+                          onClick={() =>
+                            handleToggleStatus(employee)
+                          }
                           title={
                             employee.isActive
                               ? "Deactivate employee"
                               : "Activate employee"
                           }
-                          className="rounded-lg p-2 text-slate-500 transition hover:bg-orange-50 hover:text-orange-600"
+                          className={`rounded-lg p-2 transition ${
+                            employee.isActive
+                              ? "text-orange-500 hover:bg-orange-50"
+                              : "text-emerald-600 hover:bg-emerald-50"
+                          }`}
                         >
                           <Power size={17} />
                         </button>
@@ -593,7 +726,10 @@ function Employee() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="px-6 py-16 text-center">
+                  <td
+                    colSpan="6"
+                    className="px-6 py-16 text-center"
+                  >
                     <Users
                       size={35}
                       className="mx-auto mb-3 text-slate-300"
@@ -609,7 +745,6 @@ function Employee() {
                   </td>
                 </tr>
               )}
-
             </tbody>
           </table>
         </div>
@@ -638,7 +773,9 @@ function Employee() {
           <div className="flex items-center gap-2">
             <button
               disabled={currentPage === 1}
-              onClick={() => setCurrentPage((prev) => prev - 1)}
+              onClick={() =>
+                setCurrentPage((prev) => prev - 1)
+              }
               className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft size={18} />
@@ -650,7 +787,9 @@ function Employee() {
 
             <button
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((prev) => prev + 1)}
+              onClick={() =>
+                setCurrentPage((prev) => prev + 1)
+              }
               className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight size={18} />
@@ -686,7 +825,10 @@ function Employee() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5 p-6">
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-5 p-6"
+            >
               <div className="grid gap-5 sm:grid-cols-2">
 
                 <FormField
@@ -708,7 +850,6 @@ function Employee() {
                   placeholder="employee@company.com"
                 />
 
-                {/* PASSWORD - CREATE ONLY */}
                 {!selectedEmployee && (
                   <FormField
                     label="Password"
@@ -742,14 +883,59 @@ function Employee() {
                     required
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500"
                   >
-                    <option value="">Select department</option>
+                    <option value="">
+                      Select department
+                    </option>
 
                     {departments.map((department) => (
-                      <option key={department} value={department}>
+                      <option
+                        key={department}
+                        value={department}
+                      >
                         {department}
                       </option>
                     ))}
                   </select>
+                </div>
+
+                {/* ASSIGNED OFFICE DROPDOWN */}
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                    Assigned Office
+                  </label>
+
+                  <select
+                    name="assignedOffice"
+                    value={formData.assignedOffice}
+                    onChange={handleChange}
+                    required
+                    disabled={officeLoading || offices.length === 0}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 disabled:opacity-60"
+                  >
+                    <option value="">
+                      {officeLoading
+                        ? "Loading offices..."
+                        : "Select office"}
+                    </option>
+
+                    {offices.map((office) => (
+                      <option
+                        key={office._id}
+                        value={office._id}
+                      >
+                        {office.name}
+                        {office.address
+                          ? ` - ${office.address}`
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+
+                  {!officeLoading && offices.length === 0 && (
+                    <p className="mt-1 text-xs text-red-500">
+                      No active offices found. Please create an office first.
+                    </p>
+                  )}
                 </div>
 
                 <FormField
@@ -785,7 +971,7 @@ function Employee() {
 
                 <button
                   type="submit"
-                  disabled={formLoading}
+                  disabled={formLoading || officeLoading || offices.length === 0}
                   className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {formLoading
@@ -839,6 +1025,10 @@ function Employee() {
                 ["Email", viewEmployee.email],
                 ["Employee Code", viewEmployee.employeeCode],
                 ["Department", viewEmployee.department],
+                [
+                  "Assigned Office",
+                  viewEmployee.assignedOffice?.name || "Not assigned",
+                ],
                 ["Designation", viewEmployee.designation],
                 ["Phone", viewEmployee.phone],
               ].map(([label, value]) => (
@@ -868,7 +1058,9 @@ function Employee() {
                       : "text-slate-500"
                   }`}
                 >
-                  {viewEmployee.isActive ? "Active" : "Inactive"}
+                  {viewEmployee.isActive
+                    ? "Active"
+                    : "Inactive"}
                 </span>
               </div>
             </div>
@@ -883,17 +1075,44 @@ function Employee() {
         </div>
       )}
 
+      {/* CONFIRM DELETE DIALOG */}
+      <ConfirmDialog
+        open={!!deleteEmployeeData}
+        title="Archive Employee?"
+        message={
+          <>
+            Are you sure you want to archive{" "}
+            <span className="font-semibold text-slate-900">
+              {deleteEmployeeData?.name}
+            </span>
+            ? This employee will be removed from the active employee list.
+          </>
+        }
+        confirmText="Yes, Archive"
+        cancelText="Cancel"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteEmployeeData(null)}
+        loading={deleteLoading}
+        variant="danger"
+      />
     </div>
   );
 }
 
 // REUSABLE STAT CARD
-function StatCard({ title, value, icon: Icon, iconClass }) {
+function StatCard({
+  title,
+  value,
+  icon: Icon,
+  iconClass,
+}) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">{title}</p>
+          <p className="text-sm text-slate-500">
+            {title}
+          </p>
 
           <h3 className="mt-2 text-2xl font-bold text-slate-900">
             {value}

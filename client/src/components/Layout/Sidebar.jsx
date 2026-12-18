@@ -10,7 +10,6 @@ import {
   CalendarDays,
   UserCheck,
   FileText,
-  Clock3,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
@@ -18,27 +17,87 @@ import { logoutService } from "../../services/auth.service";
 
 const sidebarMenus = {
   admin: [
-    { label: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
-    { label: "Employees", path: "/admin/employees", icon: Users },
-    { label: "Managers", path: "/admin/managers", icon: UserCheck },
-    { label: "Departments", path: "/admin/departments", icon: Building2 },
-    { label: "Attendance", path: "/admin/attendance", icon: ClipboardCheck },
-    { label: "Office Locations", path: "/admin/offices", icon: MapPin },
-    { label: "Reports", path: "/admin/reports", icon: CalendarDays },
-    { label: "Company Policy", path: "/admin/settings", icon: Settings },
+    {
+      label: "Dashboard",
+      path: "/admin/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "Employees",
+      path: "/admin/employees",
+      icon: Users,
+    },
+    {
+      label: "Managers",
+      path: "/admin/managers",
+      icon: UserCheck,
+    },
+    {
+      label: "Departments",
+      path: "/admin/departments",
+      icon: Building2,
+    },
+    {
+      label: "Attendance",
+      path: "/admin/attendance",
+      icon: ClipboardCheck,
+    },
+    {
+      label: "Office Locations",
+      path: "/admin/offices",
+      icon: MapPin,
+    },
+    {
+      label: "Reports",
+      path: "/admin/reports",
+      icon: CalendarDays,
+    },
+    {
+      label: "Company Policy",
+      path: "/admin/company-policy",
+      icon: Settings,
+    },
   ],
 
   manager: [
-    { label: "Dashboard", path: "/manager/dashboard", icon: LayoutDashboard },
-    { label: "My Team", path: "/manager/team", icon: Users },
-    { label: "Attendance", path: "/manager/attendance", icon: ClipboardCheck },
-    { label: "Reports", path: "/manager/reports", icon: FileText },
+    {
+      label: "Dashboard",
+      path: "/manager/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "My Team",
+      path: "/manager/team",
+      icon: Users,
+    },
+    {
+      label: "Attendance",
+      path: "/manager/attendance",
+      icon: ClipboardCheck,
+    },
+    {
+      label: "Reports",
+      path: "/manager/reports",
+      icon: FileText,
+    },
   ],
 
   employee: [
-    { label: "Dashboard", path: "/employee/dashboard", icon: LayoutDashboard },
-    { label: "My Attendance", path: "/employee/attendance", icon: ClipboardCheck },
-    { label: "Attendance History", path: "/employee/history", icon: CalendarDays },
+    {
+      label: "Dashboard",
+      path: "/employee/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "My Attendance",
+      path: "/employee/attendance",
+      icon: ClipboardCheck,
+    },
+    {
+      label: "Attendance History",
+      path: "/employee/history",
+      icon: CalendarDays,
+    },
   ],
 };
 
@@ -117,6 +176,7 @@ function Sidebar({ role }) {
             <p className="text-sm font-semibold truncate">
               {user?.name || "User"}
             </p>
+
             <p className="text-xs text-slate-400 capitalize">
               {currentRole}
             </p>

@@ -22,6 +22,7 @@ export const createEmployeeService = async (data, organizationId) => {
     department,
     designation,
     phone,
+    assignedOffice,
   } = data;
 
   if (!name || !email || !password) {
@@ -30,6 +31,23 @@ export const createEmployeeService = async (data, organizationId) => {
 
   if (password.length < 8) {
     throw createError("Password must be at least 8 characters");
+  }
+
+  // Validate assigned office
+  if (assignedOffice) {
+    if (!mongoose.isValidObjectId(assignedOffice)) {
+      throw createError("Invalid assigned office ID");
+    }
+
+    const office = await Office.findOne({
+      _id: assignedOffice,
+      organization: organizationId,
+      isActive: true,
+    });
+
+    if (!office) {
+      throw createError("Office not found or inactive", 404);
+    }
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -53,21 +71,31 @@ export const createEmployeeService = async (data, organizationId) => {
     department,
     designation,
     phone,
+    assignedOffice: assignedOffice || null,
     role: "employee",
     organization: organizationId,
   });
-const employeeData = employee.toObject();
 
-delete employeeData.passwordHash;
-delete employeeData.tokenVersion;
+  await employee.populate("assignedOffice", "name address");
 
-return employeeData;
+  const employeeData = employee.toObject();
+
+  delete employeeData.passwordHash;
+  delete employeeData.tokenVersion;
+
+  return employeeData;
 };
 
 // GET ALL EMPLOYEES
 export const getEmployeesService = async (
   organizationId,
-  { page = 1, limit = 10, search = "", department = "" }
+  {
+    page = 1,
+    limit = 10,
+    search = "",
+    department = "",
+    isActive,
+  }
 ) => {
   page = Math.max(Number(page) || 1, 1);
   limit = Math.min(Math.max(Number(limit) || 10, 1), 100);
@@ -75,17 +103,36 @@ export const getEmployeesService = async (
   const query = {
     organization: organizationId,
     role: "employee",
-    isDeleted: false,
   };
 
+  // STATUS FILTER
+  if (isActive === "true") {
+    // Only active and non-deleted employees
+    query.isActive = true;
+    query.isDeleted = { $ne: true };
+  } else if (isActive === "false") {
+    // Inactive employees, including archived employees
+    query.isActive = false;
+  } else {
+    // All non-deleted employees
+    query.isDeleted = { $ne: true };
+  }
+
+  // SEARCH FILTER
   if (search.trim()) {
     query.$or = [
       { name: { $regex: search.trim(), $options: "i" } },
       { email: { $regex: search.trim(), $options: "i" } },
-      { employeeCode: { $regex: search.trim(), $options: "i" } },
+      {
+        employeeCode: {
+          $regex: search.trim(),
+          $options: "i",
+        },
+      },
     ];
   }
 
+  // DEPARTMENT FILTER
   if (department.trim()) {
     query.department = department.trim();
   }
@@ -93,6 +140,7 @@ export const getEmployeesService = async (
   const [employees, total] = await Promise.all([
     User.find(query)
       .select("-passwordHash -tokenVersion")
+      .populate("assignedOffice","name address")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
@@ -154,23 +202,52 @@ export const updateEmployeeService = async (
     "role",
   ];
 
-
   const updates = {};
 
+  // Normal fields update
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
       updates[field] = data[field];
     }
   }
 
+  // Name validation
   if (updates.name !== undefined && !updates.name.trim()) {
     throw createError("Name cannot be empty");
   }
 
+  // Employee code validation
   if (updates.employeeCode !== undefined) {
     updates.employeeCode = updates.employeeCode.trim();
   }
 
+  // ASSIGNED OFFICE VALIDATION
+  if (data.assignedOffice !== undefined) {
+    if (!data.assignedOffice) {
+      throw createError("Please select an assigned office");
+    }
+
+    if (!mongoose.isValidObjectId(data.assignedOffice)) {
+      throw createError("Invalid office ID");
+    }
+
+    const office = await Office.findOne({
+      _id: data.assignedOffice,
+      organization: organizationId,
+      isActive: true,
+    });
+
+    if (!office) {
+      throw createError(
+        "Office not found or inactive in this organization",
+        404
+      );
+    }
+
+    updates.assignedOffice = office._id;
+  }
+
+  // UPDATE EMPLOYEE
   const employee = await User.findOneAndUpdate(
     {
       _id: employeeId,
@@ -178,12 +255,16 @@ export const updateEmployeeService = async (
       role: "employee",
       isDeleted: false,
     },
-    { $set: updates },
+    {
+      $set: updates,
+    },
     {
       new: true,
       runValidators: true,
     }
-  ).select("-passwordHash -tokenVersion");
+  )
+    .select("-passwordHash -tokenVersion")
+    .populate("assignedOffice", "name address");
 
   if (!employee) {
     throw createError("Employee not found", 404);
@@ -192,7 +273,7 @@ export const updateEmployeeService = async (
   return employee;
 };
 
-// ACTIVATE / DEACTIVATE EMPLOYEE
+// UPDATE EMPLOYEE STATUS
 export const updateEmployeeStatusService = async (
   employeeId,
   organizationId,
@@ -206,22 +287,37 @@ export const updateEmployeeStatusService = async (
     throw createError("isActive must be true or false");
   }
 
-  const employee = await User.findOneAndUpdate(
-    {
-      _id: employeeId,
-      organization: organizationId,
-      role: "employee",
-      isDeleted: false,
-    },
-    { $set: { isActive } },
-    { new: true }
-  ).select("-passwordHash -tokenVersion");
+  const employee = await User.findOne({
+    _id: employeeId,
+    organization: organizationId,
+    role: "employee",
+  });
 
   if (!employee) {
     throw createError("Employee not found", 404);
   }
 
-  return employee;
+  if (
+    employee.isActive !== isActive ||
+    (isActive && employee.isDeleted)
+  ) {
+    employee.tokenVersion = (employee.tokenVersion || 0) + 1;
+  }
+
+  employee.isActive = isActive;
+
+  if (isActive) {
+    employee.isDeleted = false;
+  }
+
+  await employee.save();
+
+  const employeeData = employee.toObject();
+
+  delete employeeData.passwordHash;
+  delete employeeData.tokenVersion;
+
+  return employeeData;
 };
 
 // SOFT DELETE EMPLOYEE

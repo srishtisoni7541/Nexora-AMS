@@ -38,7 +38,9 @@ export const loginService = async ({
     email: normalizedEmail,
     organization: organization._id,
     isDeleted: { $ne: true },
-  }).select("+passwordHash");
+  })
+    .select("+passwordHash")
+    .populate("assignedOffice", "name address");
 
   if (!user) {
     const error = new Error("Invalid email or password");
@@ -81,6 +83,7 @@ export const loginService = async ({
         id: organization._id,
         name: organization.name,
       },
+      assignedOffice: user.assignedOffice,
     },
   };
 };
@@ -117,7 +120,8 @@ export const getCurrentUserService = async (userId) => {
     isDeleted: { $ne: true },
   })
     .select("-passwordHash -tokenVersion")
-    .populate("organization", "name");
+    .populate("organization", "name")
+    .populate("assignedOffice", "name address");
 
   if (!user) {
     const error = new Error("User not found");
@@ -197,9 +201,6 @@ export const changePasswordService = async (
   return true;
 };
 
-
-
-
 // ================= GET MY PROFILE =================
 
 export const getMyProfileService = async (userId) => {
@@ -209,7 +210,8 @@ export const getMyProfileService = async (userId) => {
     isDeleted: { $ne: true },
   })
     .select("-passwordHash -tokenVersion")
-    .populate("organization", "name");
+    .populate("organization", "name")
+    .populate("assignedOffice", "name address");
 
   if (!user) {
     const error = new Error("User not found");
@@ -287,7 +289,10 @@ export const updateMyProfileService = async (userId, data) => {
       new: true,
       runValidators: true,
     }
-  ).select("-passwordHash -tokenVersion");
+  )
+    .select("-passwordHash -tokenVersion")
+    .populate("organization", "name")
+    .populate("assignedOffice", "name address");
 
   if (!user) {
     const error = new Error("User not found");
