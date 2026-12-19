@@ -37,6 +37,21 @@ export const AttendanceProvider = ({ children }) => {
     "Something went wrong";
 
   // --------------------------------
+  // GET ACTIVE WORK MODE
+  // --------------------------------
+
+  const getActiveWorkMode = useCallback(() => {
+    const sessions = attendance?.sessions || [];
+    const lastSession = sessions[sessions.length - 1];
+
+    return (
+      attendance?.activeSession?.workMode ||
+      lastSession?.workMode ||
+      "office"
+    );
+  }, [attendance]);
+
+  // --------------------------------
   // FETCH TODAY'S ATTENDANCE
   // --------------------------------
 
@@ -84,7 +99,8 @@ export const AttendanceProvider = ({ children }) => {
 
           switch (error.code) {
             case error.PERMISSION_DENIED:
-              message = "Location permission denied. Please allow location access.";
+              message =
+                "Location permission denied. Please allow location access.";
               break;
 
             case error.POSITION_UNAVAILABLE:
@@ -92,7 +108,8 @@ export const AttendanceProvider = ({ children }) => {
               break;
 
             case error.TIMEOUT:
-              message = "Location request timed out. Please try again.";
+              message =
+                "Location request timed out. Please try again.";
               break;
 
             default:
@@ -122,7 +139,6 @@ export const AttendanceProvider = ({ children }) => {
 
         const result = await callback();
 
-        // Refresh attendance after successful action
         await fetchTodayAttendance();
 
         return result;
@@ -141,18 +157,33 @@ export const AttendanceProvider = ({ children }) => {
   // --------------------------------
 
   const checkIn = useCallback(
-    async (officeId) => {
-      if (!officeId) {
-        throw new Error("Assigned office not found");
+    async (officeId, workMode = "office") => {
+      if (!["office", "wfh"].includes(workMode)) {
+        throw new Error("Invalid work mode selected.");
+      }
+
+      if (workMode === "office" && !officeId) {
+        throw new Error("Assigned office not found.");
       }
 
       return performAction(async () => {
-        const location = await getCurrentLocation();
+        let payload = {
+          workMode,
+        };
 
-        return checkInAPI({
-          officeId,
-          ...location,
-        });
+        // Office requires GPS coordinates.
+        if (workMode === "office") {
+          const location = await getCurrentLocation();
+
+          payload = {
+            ...payload,
+            officeId,
+            ...location,
+          };
+        }
+
+        // WFH does not request GPS.
+        return checkInAPI(payload);
       });
     },
     [performAction, getCurrentLocation]
@@ -164,11 +195,17 @@ export const AttendanceProvider = ({ children }) => {
 
   const checkOut = useCallback(async () => {
     return performAction(async () => {
+      const workMode = getActiveWorkMode();
+
+      if (workMode === "wfh") {
+        return checkOutAPI({});
+      }
+
       const location = await getCurrentLocation();
 
       return checkOutAPI(location);
     });
-  }, [performAction, getCurrentLocation]);
+  }, [performAction, getCurrentLocation, getActiveWorkMode]);
 
   // --------------------------------
   // START LUNCH
@@ -176,11 +213,17 @@ export const AttendanceProvider = ({ children }) => {
 
   const startLunch = useCallback(async () => {
     return performAction(async () => {
+      const workMode = getActiveWorkMode();
+
+      if (workMode === "wfh") {
+        return startLunchAPI({});
+      }
+
       const location = await getCurrentLocation();
 
       return startLunchAPI(location);
     });
-  }, [performAction, getCurrentLocation]);
+  }, [performAction, getCurrentLocation, getActiveWorkMode]);
 
   // --------------------------------
   // END LUNCH
@@ -188,23 +231,33 @@ export const AttendanceProvider = ({ children }) => {
 
   const endLunch = useCallback(async () => {
     return performAction(async () => {
+      const workMode = getActiveWorkMode();
+
+      if (workMode === "wfh") {
+        return endLunchAPI({});
+      }
+
       const location = await getCurrentLocation();
 
       return endLunchAPI(location);
     });
-  }, [performAction, getCurrentLocation]);
+  }, [performAction, getCurrentLocation, getActiveWorkMode]);
 
   // --------------------------------
   // TRACK EMPLOYEE LOCATION
   // --------------------------------
 
   const trackEmployeeLocation = useCallback(async () => {
+    // Never track WFH sessions.
+    if (getActiveWorkMode() !== "office") {
+      return null;
+    }
+
     try {
       const location = await getCurrentLocation();
 
       const result = await trackLocationAPI(location);
 
-      // Refresh attendance if backend automatically checks out
       if (result?.status === "checked_out") {
         await fetchTodayAttendance();
       }
@@ -218,7 +271,11 @@ export const AttendanceProvider = ({ children }) => {
 
       throw err;
     }
-  }, [getCurrentLocation, fetchTodayAttendance]);
+  }, [
+    getActiveWorkMode,
+    getCurrentLocation,
+    fetchTodayAttendance,
+  ]);
 
   // --------------------------------
   // ATTENDANCE HISTORY

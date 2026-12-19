@@ -1,10 +1,12 @@
 import { checkInService, checkOutService, correctAttendanceService, endLunchService, getAdminAttendanceDashboardService, getMyAttendanceHistoryService, getMyTodayAttendanceService, getOrganizationAttendanceHistoryService, getPendingAutoCheckoutReviewsService, getUnresolvedExceptionsService, resolveAttendanceExceptionService, reviewAutoCheckoutService, startLunchService, trackEmployeeLocationService } from "../services/attendance.service.js";
 
 
+
 export const checkInController = async (req, res) => {
   try {
     const {
       officeId,
+      workMode = "office",
       latitude,
       longitude,
       accuracy,
@@ -14,6 +16,7 @@ export const checkInController = async (req, res) => {
       employeeId: req.user._id,
       organizationId: req.user.organization,
       officeId,
+      workMode,
       latitude,
       longitude,
       accuracy,
@@ -31,6 +34,7 @@ export const checkInController = async (req, res) => {
     });
   }
 };
+
 
 
 

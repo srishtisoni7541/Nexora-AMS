@@ -1,19 +1,25 @@
 
+import { useState, useContext } from "react";
 import {
   LayoutDashboard,
   ClipboardCheck,
+  History,
   LogOut,
   Bell,
+  Menu,
+  X,
 } from "lucide-react";
 
-import { useContext } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-
+import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
+import MyAttendance from "./MyAttendance";
 
 function EmployeeDashboard() {
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
+
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -21,69 +27,77 @@ function EmployeeDashboard() {
   };
 
   const menuItems = [
-    {
-      label: "Dashboard",
-      path: "/employee/dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      label: "My Attendance",
-      path: "/employee/attendance",
-      icon: ClipboardCheck,
-    },
+    { label: "Dashboard", id: "dashboard", icon: LayoutDashboard },
+    { label: "My Attendance", id: "attendance", icon: ClipboardCheck },
+    { label: "Attendance History", id: "history", icon: History },
   ];
+
+  const handleMenuClick = (id) => {
+    setActiveTab(id);
+    setSidebarOpen(false);
+  };
 
   return (
     <div className="min-h-screen bg-slate-100 flex">
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
-      {/* Sidebar */}
-      <aside className="w-64 bg-slate-950 text-white hidden md:flex flex-col shrink-0">
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-950 text-white flex flex-col shrink-0 transition-transform duration-300 md:static md:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="px-6 py-6 border-b border-slate-800 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">
+              CWS<span className="text-blue-500">AMS</span>
+            </h1>
+            <p className="text-xs text-slate-400 mt-1">Employee Portal</p>
+          </div>
 
-        <div className="px-6 py-6 border-b border-slate-800">
-          <h1 className="text-2xl font-bold">
-            CWS<span className="text-blue-500">AMS</span>
-          </h1>
-
-          <p className="text-xs text-slate-400 mt-1">
-            Employee Portal
-          </p>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="md:hidden text-slate-400"
+          >
+            <X size={21} />
+          </button>
         </div>
 
         <div className="p-5 flex-1">
-          <p className="text-xs uppercase text-slate-500 mb-4">
+          <p className="text-xs uppercase tracking-wider text-slate-500 mb-4">
             My Workspace
           </p>
 
           <nav className="space-y-2">
             {menuItems.map((item) => {
               const Icon = item.icon;
+              const isActive = activeTab === item.id;
 
               return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 w-full px-3 py-3 rounded-xl text-sm transition ${
-                      isActive
-                        ? "bg-blue-600 text-white"
-                        : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                    }`
-                  }
+                <button
+                  key={item.id}
+                  onClick={() => handleMenuClick(item.id)}
+                  className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl text-sm transition ${
+                    isActive
+                      ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
+                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                  }`}
                 >
                   <Icon size={19} />
                   {item.label}
-                </NavLink>
+                </button>
               );
             })}
           </nav>
         </div>
 
-        {/* User + Logout */}
         <div className="p-5 border-t border-slate-800">
-
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
               {user?.name?.charAt(0)?.toUpperCase() || "E"}
             </div>
 
@@ -91,16 +105,15 @@ function EmployeeDashboard() {
               <p className="text-sm font-semibold truncate">
                 {user?.name || "Employee"}
               </p>
-
               <p className="text-xs text-slate-400">
-                Employee
+                {user?.designation || "Employee"}
               </p>
             </div>
           </div>
 
           <button
             onClick={handleLogout}
-            className="flex items-center gap-3 text-slate-400 hover:text-red-400 w-full px-3 py-2"
+            className="flex items-center gap-3 text-slate-400 hover:text-red-400 w-full px-3 py-2 transition"
           >
             <LogOut size={19} />
             Logout
@@ -108,24 +121,36 @@ function EmployeeDashboard() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="flex-1 min-w-0">
-
-        {/* Header */}
         <header className="bg-white border-b border-slate-200 px-5 md:px-8 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="md:hidden text-slate-600"
+            >
+              <Menu size={23} />
+            </button>
 
-          <div>
-            <h2 className="text-xl font-bold text-slate-800">
-              Employee Dashboard
-            </h2>
+            <div>
+              <h2 className="text-xl font-bold text-slate-800">
+                {activeTab === "dashboard"
+                  ? "Employee Dashboard"
+                  : activeTab === "attendance"
+                    ? "My Attendance"
+                    : "Attendance History"}
+              </h2>
 
-            <p className="text-sm text-slate-500">
-              Welcome back, {user?.name || "Employee"}
-            </p>
+              <p className="text-sm text-slate-500">
+                Welcome back, {user?.name || "Employee"}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-4">
-            <Bell size={21} className="text-slate-500" />
+            <button className="relative text-slate-500 hover:text-blue-600">
+              <Bell size={21} />
+              <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
+            </button>
 
             <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
               {user?.name?.charAt(0)?.toUpperCase() || "E"}
@@ -133,9 +158,7 @@ function EmployeeDashboard() {
           </div>
         </header>
 
-        {/* Dashboard Content */}
         <div className="p-4 md:p-8">
-
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-slate-800">
               Good day, {user?.name || "Employee"}!
@@ -146,24 +169,43 @@ function EmployeeDashboard() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white border border-slate-200 p-6">
-            <h3 className="text-lg font-semibold text-slate-800">
-              Welcome to your workspace
-            </h3>
+          {activeTab === "dashboard" && (
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                <p className="text-sm text-slate-500">Employee</p>
+                <h3 className="text-xl font-bold text-slate-800 mt-2">
+                  {user?.name || "Employee"}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  {user?.designation || "Team Member"}
+                </p>
+              </div>
 
-            <p className="mt-2 text-sm text-slate-500">
-              Open My Attendance from the sidebar to check in,
-              check out, manage lunch breaks and view attendance history.
-            </p>
+              <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                <p className="text-sm text-slate-500">Department</p>
+                <h3 className="text-xl font-bold text-slate-800 mt-2">
+                  {user?.department || "--"}
+                </h3>
+              </div>
 
-            <NavLink
-              to="/employee/attendance"
-              className="inline-flex mt-5 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              Open My Attendance
-            </NavLink>
-          </div>
+              <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                <p className="text-sm text-slate-500">Attendance</p>
+                <h3 className="text-xl font-bold text-slate-800 mt-2">
+                  Track your day
+                </h3>
+                <button
+                  onClick={() => setActiveTab("attendance")}
+                  className="mt-3 text-sm font-semibold text-blue-600 hover:text-blue-700"
+                >
+                  Open attendance →
+                </button>
+              </div>
+            </div>
+          )}
 
+          {activeTab === "attendance" && <MyAttendance />}
+
+          {activeTab === "history" && <MyAttendance showHistoryOnly />}
         </div>
       </main>
     </div>

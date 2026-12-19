@@ -2,9 +2,7 @@
 import api from "./api";
 
 // Common response handler
-const handleResponse = (response) => {
-  return response.data?.data;
-};
+const handleResponse = (response) => response.data?.data;
 
 // ===============================
 // EMPLOYEE ATTENDANCE APIs
@@ -20,7 +18,7 @@ export const checkIn = async (payload) => {
   return handleResponse(response);
 };
 
-export const checkOut = async (payload) => {
+export const checkOut = async (payload = {}) => {
   const response = await api.post("/attendance/check-out", payload);
   return handleResponse(response);
 };
@@ -30,12 +28,12 @@ export const trackLocation = async (payload) => {
   return handleResponse(response);
 };
 
-export const startLunch = async (payload) => {
+export const startLunch = async (payload = {}) => {
   const response = await api.post("/attendance/start-lunch", payload);
   return handleResponse(response);
 };
 
-export const endLunch = async (payload) => {
+export const endLunch = async (payload = {}) => {
   const response = await api.post("/attendance/end-lunch", payload);
   return handleResponse(response);
 };

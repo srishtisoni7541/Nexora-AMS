@@ -1,5 +1,5 @@
-
 import mongoose from "mongoose";
+
 
 const locationSchema = new mongoose.Schema(
   {
@@ -9,21 +9,19 @@ const locationSchema = new mongoose.Schema(
       min: -90,
       max: 90,
     },
-
     longitude: {
       type: Number,
       required: true,
       min: -180,
       max: 180,
     },
-
     accuracy: {
       type: Number,
       required: true,
       min: 0,
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const breakSchema = new mongoose.Schema({
@@ -31,22 +29,18 @@ const breakSchema = new mongoose.Schema({
     type: Date,
     required: true,
   },
-
   endedAt: {
     type: Date,
     default: null,
   },
-
   startLocation: {
     type: locationSchema,
-    required: true,
+    default: null,
   },
-
   endLocation: {
     type: locationSchema,
     default: null,
   },
-
   durationSeconds: {
     type: Number,
     default: 0,
@@ -55,10 +49,20 @@ const breakSchema = new mongoose.Schema({
 });
 
 const sessionSchema = new mongoose.Schema({
+  workMode: {
+    type: String,
+    enum: ["office", "wfh"],
+    required: true,
+    default: "office",
+  },
+
   office: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Office",
-    required: true,
+    required: function () {
+      return this.workMode === "office";
+    },
+    default: null,
   },
 
   checkInAt: {
@@ -73,7 +77,7 @@ const sessionSchema = new mongoose.Schema({
 
   checkInLocation: {
     type: locationSchema,
-    required: true,
+    default: null,
   },
 
   checkOutLocation: {
@@ -93,13 +97,11 @@ const sessionSchema = new mongoose.Schema({
       enum: ["not_required", "pending", "approved", "rejected"],
       default: "not_required",
     },
-
     reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       default: null,
     },
-
     reviewedAt: {
       type: Date,
       default: null,
@@ -209,42 +211,41 @@ const attendanceSchema = new mongoose.Schema(
       default: [],
     },
 
-correctionHistory: {
-  type: [
-    {
-      sessionId: {
-        type: mongoose.Schema.Types.ObjectId,
-        required: true,
-      },
+    correctionHistory: {
+      type: [
+        {
+          sessionId: {
+            type: mongoose.Schema.Types.ObjectId,
+            required: true,
+          },
 
-      previousCheckInAt: Date,
-      updatedCheckInAt: Date,
+          previousCheckInAt: Date,
+          updatedCheckInAt: Date,
 
-      previousCheckOutAt: Date,
-      updatedCheckOutAt: Date,
+          previousCheckOutAt: Date,
+          updatedCheckOutAt: Date,
 
-      reason: {
-        type: String,
-        required: true,
-      },
+          reason: {
+            type: String,
+            required: true,
+          },
 
-      correctedBy: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-      },
+          correctedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+          },
 
-      correctedAt: {
-        type: Date,
-        default: Date.now,
-      },
+          correctedAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
     },
-  ],
-  default: [],
-},
-
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 attendanceSchema.index(
@@ -253,7 +254,7 @@ attendanceSchema.index(
     employee: 1,
     date: 1,
   },
-  { unique: true }
+  { unique: true },
 );
 
 attendanceSchema.index({
@@ -261,9 +262,6 @@ attendanceSchema.index({
   date: 1,
 });
 
-const Attendance = mongoose.model(
-  "Attendance",
-  attendanceSchema
-);
+const Attendance = mongoose.model("Attendance", attendanceSchema);
 
 export default Attendance;
