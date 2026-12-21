@@ -1,3 +1,4 @@
+
 const calculateDistance = (lat1, lon1, lat2, lon2) => {
   const earthRadius = 6371000;
 
@@ -17,72 +18,11 @@ const calculateDistance = (lat1, lon1, lat2, lon2) => {
   return earthRadius * c;
 };
 
-export const validateGeofence = ({
-  employeeLatitude,
-  employeeLongitude,
+export const validateCoordinates = ({
+  latitude,
+  longitude,
   accuracy,
-  office,
-  companyPolicy,
 }) => {
-  const {
-    latitude,
-    longitude,
-    accuracy: gpsAccuracy,
-  } = validateCoordinates({
-    latitude: employeeLatitude,
-    longitude: employeeLongitude,
-    accuracy,
-  });
-
-  if (!office || !companyPolicy) {
-    throw new Error("Office or company policy not found");
-  }
-
-  if (!office.isActive || office.isDeleted === true) {
-    throw new Error("Office is inactive");
-  }
-
-  if (!companyPolicy.geofencePolicy?.enabled) {
-    throw new Error("Geofencing is disabled");
-  }
-
-  const maxAccuracy = companyPolicy.geofencePolicy.maxGpsAccuracy;
-
-  if (gpsAccuracy > maxAccuracy) {
-    throw new Error("GPS accuracy is too low. Try again.");
-  }
-
-  const radius = office.radius ?? companyPolicy.geofencePolicy.defaultRadius;
-
-  if (!Number.isFinite(radius) || radius <= 0) {
-    throw new Error("Invalid geofence radius");
-  }
-
-  const distance = calculateDistance(
-    office.location.latitude,
-    office.location.longitude,
-    latitude,
-    longitude,
-  );
-
-  return {
-    isInside: distance <= radius,
-    distance: Math.round(distance),
-    radius,
-    accuracy: gpsAccuracy,
-    employeeLocation: {
-      latitude,
-      longitude,
-      accuracy: gpsAccuracy,
-    },
-  };
-};
-
-export const validateCoordinates = ({ latitude, longitude, accuracy }) => {
-  const lat = Number(latitude);
-  const lng = Number(longitude);
-  const gpsAccuracy = Number(accuracy);
-
   if (
     latitude === undefined ||
     longitude === undefined ||
@@ -94,8 +34,14 @@ export const validateCoordinates = ({ latitude, longitude, accuracy }) => {
     longitude === "" ||
     accuracy === ""
   ) {
-    throw new Error("Latitude, longitude and accuracy are required");
+    throw new Error(
+      "Latitude, longitude and accuracy are required"
+    );
   }
+
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  const gpsAccuracy = Number(accuracy);
 
   if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
     throw new Error("Invalid latitude");
@@ -113,5 +59,71 @@ export const validateCoordinates = ({ latitude, longitude, accuracy }) => {
     latitude: lat,
     longitude: lng,
     accuracy: gpsAccuracy,
+  };
+};
+
+export const validateGeofence = ({
+  employeeLatitude,
+  employeeLongitude,
+  accuracy,
+  office,
+  companyPolicy,
+}) => {
+  const employeeLocation = validateCoordinates({
+    latitude: employeeLatitude,
+    longitude: employeeLongitude,
+    accuracy,
+  });
+
+  if (!office || !companyPolicy) {
+    throw new Error("Office or company policy not found");
+  }
+
+  if (!office.isActive || office.isDeleted === true) {
+    throw new Error("Office is inactive");
+  }
+
+  if (!companyPolicy.geofencePolicy?.enabled) {
+    throw new Error("Geofencing is disabled");
+  }
+
+  const maxAccuracy =
+    companyPolicy.geofencePolicy.maxGpsAccuracy ?? 50;
+
+  if (employeeLocation.accuracy > maxAccuracy) {
+    throw new Error(
+      `GPS accuracy is ${employeeLocation.accuracy}m. Maximum allowed accuracy is ${maxAccuracy}m. Please try again.`
+    );
+  }
+
+  const radius =
+    office.radius ??
+    companyPolicy.geofencePolicy.defaultRadius;
+
+  if (!Number.isFinite(radius) || radius <= 0) {
+    throw new Error("Invalid geofence radius");
+  }
+
+  if (
+    !office.location ||
+    !Number.isFinite(Number(office.location.latitude)) ||
+    !Number.isFinite(Number(office.location.longitude))
+  ) {
+    throw new Error("Invalid office coordinates");
+  }
+
+  const distance = calculateDistance(
+    Number(office.location.latitude),
+    Number(office.location.longitude),
+    employeeLocation.latitude,
+    employeeLocation.longitude
+  );
+
+  return {
+    isInside: distance <= radius,
+    distance: Math.round(distance),
+    radius,
+    accuracy: employeeLocation.accuracy,
+    employeeLocation,
   };
 };

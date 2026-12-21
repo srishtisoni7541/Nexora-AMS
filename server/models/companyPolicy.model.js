@@ -110,7 +110,7 @@ const companyPolicySchema = new mongoose.Schema(
 
       maxGpsAccuracy: {
         type: Number,
-        default: 50,
+        default: 150,
         min: 1,
       },
 

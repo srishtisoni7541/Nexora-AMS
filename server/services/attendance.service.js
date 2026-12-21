@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 import Attendance from "../models/attendance.model.js";
@@ -45,11 +44,7 @@ const getCompanyPolicy = async (organizationId) => {
 };
 
 // Find today's attendance
-const getTodayAttendance = async ({
-  employeeId,
-  organizationId,
-  timezone,
-}) => {
+const getTodayAttendance = async ({ employeeId, organizationId, timezone }) => {
   const attendanceDate = getAttendanceDate(timezone);
 
   const attendance = await Attendance.findOne({
@@ -70,9 +65,7 @@ const calculateSessionSeconds = (session, checkoutTime) => {
 
   const totalSeconds = Math.max(
     0,
-    Math.floor(
-      (endTime.getTime() - session.checkInAt.getTime()) / 1000
-    )
+    Math.floor((endTime.getTime() - session.checkInAt.getTime()) / 1000),
   );
 
   const breakSeconds = session.breaks.reduce((total, item) => {
@@ -82,9 +75,7 @@ const calculateSessionSeconds = (session, checkoutTime) => {
       total +
       Math.max(
         0,
-        Math.floor(
-          (item.endedAt.getTime() - item.startedAt.getTime()) / 1000
-        )
+        Math.floor((item.endedAt.getTime() - item.startedAt.getTime()) / 1000),
       )
     );
   }, 0);
@@ -109,9 +100,7 @@ const closeAttendanceSession = ({
   }
 
   // Close unfinished lunch/break
-  const activeBreak = session.breaks.find(
-    (item) => !item.endedAt
-  );
+  const activeBreak = session.breaks.find((item) => !item.endedAt);
 
   if (activeBreak) {
     activeBreak.endedAt = checkoutTime;
@@ -120,9 +109,8 @@ const closeAttendanceSession = ({
     activeBreak.durationSeconds = Math.max(
       0,
       Math.floor(
-        (checkoutTime.getTime() -
-          activeBreak.startedAt.getTime()) / 1000
-      )
+        (checkoutTime.getTime() - activeBreak.startedAt.getTime()) / 1000,
+      ),
     );
   }
 
@@ -145,10 +133,7 @@ const closeAttendanceSession = ({
   attendance.totalBreakSeconds = 0;
 
   for (const item of attendance.sessions) {
-    const duration = calculateSessionSeconds(
-      item,
-      checkoutTime
-    );
+    const duration = calculateSessionSeconds(item, checkoutTime);
 
     attendance.totalWorkingSeconds += duration.workingSeconds;
     attendance.totalBreakSeconds += duration.breakSeconds;
@@ -187,12 +172,14 @@ export const checkInService = async ({
   let location = null;
   let geofenceResult = null;
 
+  // Office check-in
   if (workMode === "office") {
     if (!officeId) {
       throw createError("Office is required for office attendance");
     }
 
     geofenceResult = await checkGeofenceService({
+      employeeId, // Important: added
       officeId,
       organizationId,
       latitude,
@@ -200,15 +187,23 @@ export const checkInService = async ({
       accuracy,
     });
 
+    console.log("CHECK-IN GPS DEBUG:", {
+      employeeLatitude: latitude,
+      employeeLongitude: longitude,
+      accuracy,
+      geofenceResult,
+    });
+
     if (!geofenceResult.isInside) {
       throw createError(
-        "You are outside the office geofence. Check-in is not allowed."
+        "You are outside the office geofence. Check-in is not allowed.",
       );
     }
 
     location = geofenceResult.employeeLocation;
   }
 
+  // Get today's attendance
   const { attendanceDate } = await getTodayAttendance({
     employeeId,
     organizationId,
@@ -230,14 +225,13 @@ export const checkInService = async ({
     });
   }
 
+  // Prevent multiple active sessions
   const activeSession = attendance.sessions.find(
-    (session) => !session.checkOutAt
+    (session) => !session.checkOutAt,
   );
 
   if (activeSession) {
-    throw createError(
-      "You already have an active attendance session"
-    );
+    throw createError("You already have an active attendance session");
   }
 
   const now = new Date();
@@ -264,8 +258,7 @@ export const checkInService = async ({
 
   await attendance.save();
 
-  const session =
-    attendance.sessions[attendance.sessions.length - 1];
+  const session = attendance.sessions[attendance.sessions.length - 1];
 
   return {
     attendanceId: attendance._id,
@@ -283,7 +276,6 @@ export const checkInService = async ({
     message: `${workMode.toUpperCase()} check-in successful`,
   };
 };
-
 // ==========================================
 // 2. EMPLOYEE LOCATION TRACKING
 // ==========================================
@@ -308,14 +300,11 @@ export const trackEmployeeLocationService = async ({
   }
 
   const activeSession = attendance.sessions.find(
-    (session) => !session.checkOutAt
+    (session) => !session.checkOutAt,
   );
 
   if (!activeSession) {
-    throw createError(
-      "No active attendance session found",
-      404
-    );
+    throw createError("No active attendance session found", 404);
   }
 
   // Old sessions without workMode are treated as Office
@@ -325,12 +314,13 @@ export const trackEmployeeLocationService = async ({
   if (workMode === "wfh") {
     throw createError(
       "Location tracking is not applicable for WFH sessions",
-      400
+      400,
     );
   }
 
   // Office geofence validation
   const geofenceResult = await checkGeofenceService({
+    employeeId,
     officeId: activeSession.office,
     organizationId,
     latitude,
@@ -345,9 +335,7 @@ export const trackEmployeeLocationService = async ({
   attendance.lastLocationAt = now;
 
   // Do not count outside readings during lunch
-  const activeBreak = activeSession.breaks.find(
-    (item) => !item.endedAt
-  );
+  const activeBreak = activeSession.breaks.find((item) => !item.endedAt);
 
   if (activeBreak) {
     attendance.outsideReadings = 0;
@@ -390,24 +378,18 @@ export const trackEmployeeLocationService = async ({
   attendance.outsideReadings += 1;
 
   const elapsedSeconds = Math.floor(
-    (now.getTime() - attendance.outsideSince.getTime()) / 1000
+    (now.getTime() - attendance.outsideSince.getTime()) / 1000,
   );
 
   const exitPolicy = companyPolicy.geofencePolicy;
 
   const exitConfirmed =
-    attendance.outsideReadings >=
-      exitPolicy.exitConfirmationCount &&
-    elapsedSeconds >=
-      exitPolicy.exitConfirmationSeconds;
+    attendance.outsideReadings >= exitPolicy.exitConfirmationCount &&
+    elapsedSeconds >= exitPolicy.exitConfirmationSeconds;
 
   // Automatic checkout configuration
-  if (
-    exitConfirmed &&
-    companyPolicy.autoCheckout?.enabled
-  ) {
-    const reviewRequired =
-      companyPolicy.autoCheckout.requireAdminReview;
+  if (exitConfirmed && companyPolicy.autoCheckout?.enabled) {
+    const reviewRequired = companyPolicy.autoCheckout.requireAdminReview;
 
     const duration = closeAttendanceSession({
       attendance,
@@ -423,14 +405,10 @@ export const trackEmployeeLocationService = async ({
     return {
       status: "checked_out",
       exitConfirmed: true,
-      reviewStatus: reviewRequired
-        ? "pending"
-        : "not_required",
+      reviewStatus: reviewRequired ? "pending" : "not_required",
       checkOutAt: activeSession.checkOutAt,
-      totalWorkingSeconds:
-        attendance.totalWorkingSeconds,
-      totalBreakSeconds:
-        attendance.totalBreakSeconds,
+      totalWorkingSeconds: attendance.totalWorkingSeconds,
+      totalBreakSeconds: attendance.totalBreakSeconds,
       sessionDuration: duration,
       message: reviewRequired
         ? "Automatic checkout completed. Awaiting admin review."
@@ -453,9 +431,6 @@ export const trackEmployeeLocationService = async ({
       : "Waiting for exit confirmation",
   };
 };
-
-
-
 
 // ==========================================
 // 3. MANUAL CHECK-OUT
@@ -481,7 +456,7 @@ export const checkOutService = async ({
   }
 
   const activeSession = attendance.sessions.find(
-    (session) => !session.checkOutAt
+    (session) => !session.checkOutAt,
   );
 
   if (!activeSession) {
@@ -501,8 +476,7 @@ export const checkOutService = async ({
       accuracy,
     });
 
-    const maxAccuracy =
-      companyPolicy.geofencePolicy.maxGpsAccuracy;
+    const maxAccuracy = companyPolicy.geofencePolicy.maxGpsAccuracy;
 
     if (location.accuracy > maxAccuracy) {
       throw createError("GPS accuracy is too low. Try again.");
@@ -539,7 +513,6 @@ export const checkOutService = async ({
   };
 };
 
-
 // ==========================================
 // 4. START LUNCH / BREAK
 // ==========================================
@@ -570,7 +543,7 @@ export const startLunchService = async ({
   }
 
   const activeSession = attendance.sessions.find(
-    (session) => !session.checkOutAt
+    (session) => !session.checkOutAt,
   );
 
   if (!activeSession) {
@@ -589,8 +562,7 @@ export const startLunchService = async ({
       accuracy,
     });
 
-    const maxAccuracy =
-      companyPolicy.geofencePolicy.maxGpsAccuracy;
+    const maxAccuracy = companyPolicy.geofencePolicy.maxGpsAccuracy;
 
     if (location.accuracy > maxAccuracy) {
       throw createError("GPS accuracy is too low. Try again.");
@@ -598,9 +570,7 @@ export const startLunchService = async ({
   }
 
   // Check if another break is active
-  const activeBreak = activeSession.breaks.find(
-    (item) => !item.endedAt
-  );
+  const activeBreak = activeSession.breaks.find((item) => !item.endedAt);
 
   if (activeBreak) {
     throw createError("You already have an active break");
@@ -609,7 +579,7 @@ export const startLunchService = async ({
   // Check multiple breaks policy
   const totalBreaks = attendance.sessions.reduce(
     (total, session) => total + session.breaks.length,
-    0
+    0,
   );
 
   if (!lunchPolicy.allowMultipleBreaks && totalBreaks > 0) {
@@ -635,8 +605,7 @@ export const startLunchService = async ({
 
   await attendance.save();
 
-  const newBreak =
-    activeSession.breaks[activeSession.breaks.length - 1];
+  const newBreak = activeSession.breaks[activeSession.breaks.length - 1];
 
   return {
     attendanceId: attendance._id,
@@ -647,7 +616,6 @@ export const startLunchService = async ({
     message: "Lunch / break started successfully",
   };
 };
-
 
 // ==========================================
 // 5. END LUNCH / BREAK
@@ -679,7 +647,7 @@ export const endLunchService = async ({
   }
 
   const activeSession = attendance.sessions.find(
-    (session) => !session.checkOutAt
+    (session) => !session.checkOutAt,
   );
 
   if (!activeSession) {
@@ -698,8 +666,7 @@ export const endLunchService = async ({
       accuracy,
     });
 
-    const maxAccuracy =
-      companyPolicy.geofencePolicy.maxGpsAccuracy;
+    const maxAccuracy = companyPolicy.geofencePolicy.maxGpsAccuracy;
 
     if (location.accuracy > maxAccuracy) {
       throw createError("GPS accuracy is too low. Try again.");
@@ -707,9 +674,7 @@ export const endLunchService = async ({
   }
 
   // Find active break
-  const activeBreak = activeSession.breaks.find(
-    (item) => !item.endedAt
-  );
+  const activeBreak = activeSession.breaks.find((item) => !item.endedAt);
 
   if (!activeBreak) {
     throw createError("No active lunch / break found");
@@ -719,9 +684,7 @@ export const endLunchService = async ({
 
   const durationSeconds = Math.max(
     0,
-    Math.floor(
-      (now.getTime() - activeBreak.startedAt.getTime()) / 1000
-    )
+    Math.floor((now.getTime() - activeBreak.startedAt.getTime()) / 1000),
   );
 
   const durationMinutes = Math.ceil(durationSeconds / 60);
@@ -732,8 +695,7 @@ export const endLunchService = async ({
   activeBreak.durationSeconds = durationSeconds;
 
   // Check maximum lunch duration
-  const maxDurationMinutes =
-    lunchPolicy.maxDurationMinutes;
+  const maxDurationMinutes = lunchPolicy.maxDurationMinutes;
 
   let overdue = false;
 
@@ -777,7 +739,6 @@ export const endLunchService = async ({
   };
 };
 
-
 // ==========================================
 // COMMON HISTORY FILTERS
 // ==========================================
@@ -806,11 +767,7 @@ const getHistoryFilters = ({ fromDate, toDate, status }) => {
   }
 
   if (status) {
-    const allowedStatuses = [
-      "present",
-      "on_lunch",
-      "checked_out",
-    ];
+    const allowedStatuses = ["present", "on_lunch", "checked_out"];
 
     if (!allowedStatuses.includes(status)) {
       throw createError("Invalid attendance status");
@@ -821,7 +778,6 @@ const getHistoryFilters = ({ fromDate, toDate, status }) => {
 
   return filter;
 };
-
 
 // ==========================================
 // PAGINATION
@@ -837,7 +793,6 @@ const getPagination = ({ page = 1, limit = 10 }) => {
     skip: (currentPage - 1) * pageSize,
   };
 };
-
 
 // ==========================================
 // 6. EMPLOYEE / MANAGER OWN ATTENDANCE HISTORY
@@ -888,7 +843,6 @@ export const getMyAttendanceHistoryService = async ({
   };
 };
 
-
 // ==========================================
 // 7. ADMIN ORGANIZATION ATTENDANCE HISTORY
 // ==========================================
@@ -919,10 +873,7 @@ export const getOrganizationAttendanceHistoryService = async ({
       .sort({ date: -1 })
       .skip(pagination.skip)
       .limit(pagination.limit)
-      .populate(
-        "employee",
-        "name email employeeCode department designation"
-      )
+      .populate("employee", "name email employeeCode department designation")
       .populate("sessions.office", "name")
       .lean(),
 
@@ -939,8 +890,6 @@ export const getOrganizationAttendanceHistoryService = async ({
     },
   };
 };
-
-
 
 // ==========================================
 // 8. GET PENDING AUTO-CHECKOUT REVIEWS
@@ -963,10 +912,7 @@ export const getPendingAutoCheckoutReviewsService = async ({
       .sort({ date: -1 })
       .skip(pagination.skip)
       .limit(pagination.limit)
-      .populate(
-        "employee",
-        "name email employeeCode department designation"
-      )
+      .populate("employee", "name email employeeCode department designation")
       .populate("sessions.office", "name")
       .lean(),
 
@@ -976,8 +922,7 @@ export const getPendingAutoCheckoutReviewsService = async ({
   const pendingReviews = records.map((attendance) => ({
     ...attendance,
     sessions: attendance.sessions.filter(
-      (session) =>
-        session.autoCheckoutReview?.status === "pending"
+      (session) => session.autoCheckoutReview?.status === "pending",
     ),
   }));
 
@@ -987,13 +932,10 @@ export const getPendingAutoCheckoutReviewsService = async ({
       currentPage: pagination.page,
       limit: pagination.limit,
       totalRecords,
-      totalPages: Math.ceil(
-        totalRecords / pagination.limit
-      ),
+      totalPages: Math.ceil(totalRecords / pagination.limit),
     },
   };
 };
-
 
 // ==========================================
 // 9. APPROVE / REJECT AUTO CHECKOUT
@@ -1015,9 +957,7 @@ export const reviewAutoCheckoutService = async ({
   }
 
   if (!["approved", "rejected"].includes(decision)) {
-    throw createError(
-      "Decision must be approved or rejected"
-    );
+    throw createError("Decision must be approved or rejected");
   }
 
   const attendance = await Attendance.findOne({
@@ -1027,35 +967,21 @@ export const reviewAutoCheckoutService = async ({
   });
 
   if (!attendance) {
-    throw createError(
-      "Attendance or session not found",
-      404
-    );
+    throw createError("Attendance or session not found", 404);
   }
 
   const session = attendance.sessions.id(sessionId);
 
   if (!session) {
-    throw createError(
-      "Attendance session not found",
-      404
-    );
+    throw createError("Attendance session not found", 404);
   }
 
-  if (
-    !["geofence", "auto"].includes(session.checkoutSource)
-  ) {
-    throw createError(
-      "This session was not automatically checked out"
-    );
+  if (!["geofence", "auto"].includes(session.checkoutSource)) {
+    throw createError("This session was not automatically checked out");
   }
 
-  if (
-    session.autoCheckoutReview?.status !== "pending"
-  ) {
-    throw createError(
-      "This checkout has already been reviewed"
-    );
+  if (session.autoCheckoutReview?.status !== "pending") {
+    throw createError("This checkout has already been reviewed");
   }
 
   const now = new Date();
@@ -1090,7 +1016,6 @@ export const reviewAutoCheckoutService = async ({
   };
 };
 
-
 // ==========================================
 // 10. GET UNRESOLVED ATTENDANCE EXCEPTIONS
 // ==========================================
@@ -1112,10 +1037,7 @@ export const getUnresolvedExceptionsService = async ({
       .sort({ date: -1 })
       .skip(pagination.skip)
       .limit(pagination.limit)
-      .populate(
-        "employee",
-        "name email employeeCode department designation"
-      )
+      .populate("employee", "name email employeeCode department designation")
       .lean(),
 
     Attendance.countDocuments(query),
@@ -1124,7 +1046,7 @@ export const getUnresolvedExceptionsService = async ({
   const unresolvedExceptions = records.map((attendance) => ({
     ...attendance,
     exceptions: attendance.exceptions.filter(
-      (exception) => !exception.resolved
+      (exception) => !exception.resolved,
     ),
   }));
 
@@ -1134,13 +1056,10 @@ export const getUnresolvedExceptionsService = async ({
       currentPage: pagination.page,
       limit: pagination.limit,
       totalRecords,
-      totalPages: Math.ceil(
-        totalRecords / pagination.limit
-      ),
+      totalPages: Math.ceil(totalRecords / pagination.limit),
     },
   };
 };
-
 
 // ==========================================
 // 11. RESOLVE ATTENDANCE EXCEPTION
@@ -1165,19 +1084,13 @@ export const resolveAttendanceExceptionService = async ({
   });
 
   if (!attendance) {
-    throw createError(
-      "Attendance record not found",
-      404
-    );
+    throw createError("Attendance record not found", 404);
   }
 
   const exception = attendance.exceptions.id(exceptionId);
 
   if (!exception) {
-    throw createError(
-      "Attendance exception not found",
-      404
-    );
+    throw createError("Attendance exception not found", 404);
   }
 
   if (exception.resolved) {
@@ -1197,7 +1110,6 @@ export const resolveAttendanceExceptionService = async ({
   };
 };
 
-
 // ==========================================
 // 12. ADMIN ATTENDANCE DASHBOARD
 // ==========================================
@@ -1208,19 +1120,14 @@ export const getAdminAttendanceDashboardService = async ({
 }) => {
   const companyPolicy = await getCompanyPolicy(organizationId);
 
-  const attendanceDate =
-    date || getAttendanceDate(companyPolicy.timezone);
+  const attendanceDate = date || getAttendanceDate(companyPolicy.timezone);
 
   // Validate date format
   if (!/^\d{4}-\d{2}-\d{2}$/.test(attendanceDate)) {
-    throw createError(
-      "Invalid date format. Use YYYY-MM-DD"
-    );
+    throw createError("Invalid date format. Use YYYY-MM-DD");
   }
 
-  const parsedDate = new Date(
-    `${attendanceDate}T00:00:00.000Z`
-  );
+  const parsedDate = new Date(`${attendanceDate}T00:00:00.000Z`);
 
   if (
     Number.isNaN(parsedDate.getTime()) ||
@@ -1236,9 +1143,7 @@ export const getAdminAttendanceDashboardService = async ({
   const result = await Attendance.aggregate([
     {
       $match: {
-        organization: new mongoose.Types.ObjectId(
-          organizationId
-        ),
+        organization: new mongoose.Types.ObjectId(organizationId),
         date: attendanceDate,
       },
     },
@@ -1252,31 +1157,19 @@ export const getAdminAttendanceDashboardService = async ({
 
         present: {
           $sum: {
-            $cond: [
-              { $eq: ["$status", "present"] },
-              1,
-              0,
-            ],
+            $cond: [{ $eq: ["$status", "present"] }, 1, 0],
           },
         },
 
         onLunch: {
           $sum: {
-            $cond: [
-              { $eq: ["$status", "on_lunch"] },
-              1,
-              0,
-            ],
+            $cond: [{ $eq: ["$status", "on_lunch"] }, 1, 0],
           },
         },
 
         checkedOut: {
           $sum: {
-            $cond: [
-              { $eq: ["$status", "checked_out"] },
-              1,
-              0,
-            ],
+            $cond: [{ $eq: ["$status", "checked_out"] }, 1, 0],
           },
         },
 
@@ -1287,10 +1180,7 @@ export const getAdminAttendanceDashboardService = async ({
                 input: { $ifNull: ["$sessions", []] },
                 as: "session",
                 cond: {
-                  $eq: [
-                    "$$session.autoCheckoutReview.status",
-                    "pending",
-                  ],
+                  $eq: ["$$session.autoCheckoutReview.status", "pending"],
                 },
               },
             },
@@ -1339,7 +1229,6 @@ export const getAdminAttendanceDashboardService = async ({
   };
 };
 
-
 // ==========================================
 // HELPER: PARSE CORRECTION DATE
 // ==========================================
@@ -1353,7 +1242,6 @@ const parseCorrectionDate = (value, fieldName) => {
 
   return parsed;
 };
-
 
 // ==========================================
 // 13. ADMIN ATTENDANCE CORRECTION
@@ -1382,18 +1270,11 @@ export const correctAttendanceService = async ({
     reason.trim().length < 5 ||
     reason.trim().length > 500
   ) {
-    throw createError(
-      "Correction reason must be between 5 and 500 characters"
-    );
+    throw createError("Correction reason must be between 5 and 500 characters");
   }
 
-  if (
-    checkInAt === undefined &&
-    checkOutAt === undefined
-  ) {
-    throw createError(
-      "Provide at least one field: checkInAt or checkOutAt"
-    );
+  if (checkInAt === undefined && checkOutAt === undefined) {
+    throw createError("Provide at least one field: checkInAt or checkOutAt");
   }
 
   const attendance = await Attendance.findOne({
@@ -1402,19 +1283,13 @@ export const correctAttendanceService = async ({
   });
 
   if (!attendance) {
-    throw createError(
-      "Attendance record not found",
-      404
-    );
+    throw createError("Attendance record not found", 404);
   }
 
   const session = attendance.sessions.id(sessionId);
 
   if (!session) {
-    throw createError(
-      "Attendance session not found",
-      404
-    );
+    throw createError("Attendance session not found", 404);
   }
 
   const previousCheckInAt = session.checkInAt
@@ -1436,47 +1311,26 @@ export const correctAttendanceService = async ({
       : previousCheckOutAt;
 
   // Check-in must be before check-out
-  if (
-    updatedCheckOutAt &&
-    updatedCheckOutAt <= updatedCheckInAt
-  ) {
-    throw createError(
-      "Check-out time must be later than check-in time"
-    );
+  if (updatedCheckOutAt && updatedCheckOutAt <= updatedCheckInAt) {
+    throw createError("Check-out time must be later than check-in time");
   }
 
   // Validate all breaks against corrected session times
   for (const item of session.breaks) {
     if (item.startedAt < updatedCheckInAt) {
-      throw createError(
-        "Break start cannot be earlier than check-in"
-      );
+      throw createError("Break start cannot be earlier than check-in");
     }
 
-    if (
-      updatedCheckOutAt &&
-      item.startedAt > updatedCheckOutAt
-    ) {
-      throw createError(
-        "Break cannot start after check-out"
-      );
+    if (updatedCheckOutAt && item.startedAt > updatedCheckOutAt) {
+      throw createError("Break cannot start after check-out");
     }
 
-    if (
-      item.endedAt &&
-      item.endedAt < item.startedAt
-    ) {
+    if (item.endedAt && item.endedAt < item.startedAt) {
       throw createError("Invalid break time range");
     }
 
-    if (
-      item.endedAt &&
-      updatedCheckOutAt &&
-      item.endedAt > updatedCheckOutAt
-    ) {
-      throw createError(
-        "Break end cannot be later than check-out"
-      );
+    if (item.endedAt && updatedCheckOutAt && item.endedAt > updatedCheckOutAt) {
+      throw createError("Break end cannot be later than check-out");
     }
   }
 
@@ -1489,10 +1343,7 @@ export const correctAttendanceService = async ({
     if (item.endedAt) {
       item.durationSeconds = Math.max(
         0,
-        Math.floor(
-          (item.endedAt.getTime() -
-            item.startedAt.getTime()) / 1000
-        )
+        Math.floor((item.endedAt.getTime() - item.startedAt.getTime()) / 1000),
       );
     }
   }
@@ -1516,33 +1367,22 @@ export const correctAttendanceService = async ({
   attendance.totalBreakSeconds = 0;
 
   for (const item of attendance.sessions) {
-    const duration = calculateSessionSeconds(
-      item,
-      calculationTime
-    );
+    const duration = calculateSessionSeconds(item, calculationTime);
 
-    attendance.totalWorkingSeconds +=
-      duration.workingSeconds;
+    attendance.totalWorkingSeconds += duration.workingSeconds;
 
-    attendance.totalBreakSeconds +=
-      duration.breakSeconds;
+    attendance.totalBreakSeconds += duration.breakSeconds;
   }
 
   // Update attendance status
-  const activeSession = attendance.sessions.find(
-    (item) => !item.checkOutAt
-  );
+  const activeSession = attendance.sessions.find((item) => !item.checkOutAt);
 
   if (!activeSession) {
     attendance.status = "checked_out";
   } else {
-    const activeBreak = activeSession.breaks.find(
-      (item) => !item.endedAt
-    );
+    const activeBreak = activeSession.breaks.find((item) => !item.endedAt);
 
-    attendance.status = activeBreak
-      ? "on_lunch"
-      : "present";
+    attendance.status = activeBreak ? "on_lunch" : "present";
   }
 
   await attendance.save();
@@ -1563,7 +1403,6 @@ export const correctAttendanceService = async ({
   };
 };
 
-
 // ==========================================
 // 14. GET MY TODAY'S ATTENDANCE
 // ==========================================
@@ -1574,9 +1413,7 @@ export const getMyTodayAttendanceService = async ({
 }) => {
   const companyPolicy = await getCompanyPolicy(organizationId);
 
-  const attendanceDate = getAttendanceDate(
-    companyPolicy.timezone
-  );
+  const attendanceDate = getAttendanceDate(companyPolicy.timezone);
 
   const attendance = await Attendance.findOne({
     employee: employeeId,
@@ -1609,16 +1446,13 @@ export const getMyTodayAttendanceService = async ({
   let totalBreakSeconds = 0;
 
   for (const session of attendance.sessions) {
-    const sessionEnd = session.checkOutAt
-      ? new Date(session.checkOutAt)
-      : now;
+    const sessionEnd = session.checkOutAt ? new Date(session.checkOutAt) : now;
 
     const elapsedSeconds = Math.max(
       0,
       Math.floor(
-        (sessionEnd.getTime() -
-          new Date(session.checkInAt).getTime()) / 1000
-      )
+        (sessionEnd.getTime() - new Date(session.checkInAt).getTime()) / 1000,
+      ),
     );
 
     let sessionBreakSeconds = 0;
@@ -1633,9 +1467,8 @@ export const getMyTodayAttendanceService = async ({
       const breakSeconds = Math.max(
         0,
         Math.floor(
-          (breakEnd.getTime() -
-            new Date(item.startedAt).getTime()) / 1000
-        )
+          (breakEnd.getTime() - new Date(item.startedAt).getTime()) / 1000,
+        ),
       );
 
       sessionBreakSeconds += breakSeconds;
@@ -1643,19 +1476,14 @@ export const getMyTodayAttendanceService = async ({
 
     totalBreakSeconds += sessionBreakSeconds;
 
-    totalWorkingSeconds += Math.max(
-      0,
-      elapsedSeconds - sessionBreakSeconds
-    );
+    totalWorkingSeconds += Math.max(0, elapsedSeconds - sessionBreakSeconds);
   }
 
   const activeSession = attendance.sessions.find(
-    (session) => !session.checkOutAt
+    (session) => !session.checkOutAt,
   );
 
-  const activeBreak = activeSession?.breaks?.find(
-    (item) => !item.endedAt
-  );
+  const activeBreak = activeSession?.breaks?.find((item) => !item.endedAt);
 
   return {
     attendanceId: attendance._id,

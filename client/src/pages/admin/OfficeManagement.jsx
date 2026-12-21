@@ -3,6 +3,7 @@ import {
   MapContainer,
   TileLayer,
   Circle,
+  Marker,
   useMapEvents,
   useMap,
 } from "react-leaflet";
@@ -30,9 +31,34 @@ import {
 
 import { showSuccess, showError, getFriendlyError } from "../../utils/toast";
 
+import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-const defaultCenter = [22.9734, 78.6569];
+const officeMarkerIcon = L.divIcon({
+  className: "office-location-marker",
+  html: `
+    <div style="
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #2563eb;
+      color: white;
+      border: 3px solid white;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 2px 8px rgba(0,0,0,.35);
+      font-size: 17px;
+    ">
+      <span style="transform: rotate(45deg);">📍</span>
+    </div>
+  `,
+  iconSize: [34, 34],
+  iconAnchor: [17, 34],
+});
+
+const defaultCenter = [23.2599, 77.4126];
 
 const emptyForm = {
   name: "",
@@ -161,73 +187,84 @@ function OfficeManagement() {
   };
 
   // Address autocomplete using Photon API
-  useEffect(() => {
-    const address = form.address.trim();
+useEffect(() => {
+  const address = form.address.replace(/\s+/g, " ").trim();
 
-    if (address.length < 4 || !showForm) {
-      setSuggestions([]);
-      setSearchingAddress(false);
-      return;
-    }
+  if (address.length < 3 || !showForm) {
+    setSuggestions([]);
+    setSearchingAddress(false);
+    return;
+  }
 
-    if (selectedAddressRef.current === address) {
-      selectedAddressRef.current = "";
-      setSuggestions([]);
-      setSearchingAddress(false);
-      return;
-    }
+  if (selectedAddressRef.current === address) {
+    setSuggestions([]);
+    return;
+  }
 
-    const controller = new AbortController();
+  const controller = new AbortController();
 
-    const timer = setTimeout(async () => {
-      try {
-        setSearchingAddress(true);
+  const timer = setTimeout(async () => {
+    try {
+      setSearchingAddress(true);
 
-        const query = `${address}, Bhopal, Madhya Pradesh, India`;
+      const params = new URLSearchParams({
+        q: address,
+        limit: "15",
+        lang: "en",
 
-        const params = new URLSearchParams({
-          q: query,
-          limit: "8",
-          lang: "en",
-          lat: "23.2599",
-          lon: "77.4126",
-        });
+        // Bhopal location bias
+        lat: "23.2504",
+        lon: "77.4653",
+        zoom: "16",
+        location_bias_scale: "0.1",
 
-        const response = await fetch(
-          `https://photon.komoot.io/api/?${params.toString()}`,
-          {
-            signal: controller.signal,
-          },
-        );
+        // Search settings
+        countrycode: "IN",
+        dedupe: "0",
+      });
 
-        if (!response.ok) {
-          throw new Error("Location search failed");
-        }
+      const url = `https://photon.komoot.io/api/?${params.toString()}`;
 
-        const data = await response.json();
+      console.log("Photon Search URL:", url);
 
-        setSuggestions(data.features || []);
-      } catch (error) {
-        if (error.name !== "AbortError") {
-          console.error("Address search error:", error);
-          setSuggestions([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setSearchingAddress(false);
-        }
+      const response = await fetch(url, {
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Photon API Error: ${response.status}`);
       }
-    }, 800);
 
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [form.address, showForm]);
+      const data = await response.json();
 
-  // Select address and fetch coordinates
+      console.log("Photon Search Results:", data.features);
+
+      setSuggestions(data.features || []);
+
+      if (!data.features?.length) {
+        console.log("No locations found for:", address);
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error("Photon Search Failed:", error);
+        setSuggestions([]);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setSearchingAddress(false);
+      }
+    }
+  }, 500);
+
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+}, [form.address, showForm]);
+
+  // Select autocomplete result
   const handleAddressSelect = (location) => {
-    const coordinates = location.geometry?.coordinates;
+    const coordinates = location?.geometry?.coordinates;
 
     if (!Array.isArray(coordinates) || coordinates.length < 2) {
       showError("Unable to fetch coordinates for this address.");
@@ -243,27 +280,13 @@ function OfficeManagement() {
       return;
     }
 
-    const properties = location.properties || {};
-
-    const selectedAddress = [
-      properties.name,
-      properties.street,
-      properties.city || properties.town || properties.village,
-      properties.state,
-      properties.postcode,
-      properties.country,
-    ]
-      .filter(Boolean)
-      .filter((value, index, array) => array.indexOf(value) === index)
-      .join(", ");
-
-    const finalAddress = selectedAddress || properties.name || "";
+    const finalAddress = getFullAddress(location.properties || {});
 
     selectedAddressRef.current = finalAddress;
 
     setForm((previous) => ({
       ...previous,
-      address: finalAddress,
+      address: finalAddress || previous.address,
       latitude: latitude.toFixed(7),
       longitude: longitude.toFixed(7),
     }));
@@ -271,15 +294,56 @@ function OfficeManagement() {
     setSuggestions([]);
   };
 
-  // Manually select location from map
-  const selectLocation = ({ latitude, longitude }) => {
-    selectedAddressRef.current = "";
+  // Reverse geocoding for map click and marker drag
+  const selectLocation = async ({ latitude, longitude }) => {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      showError("Invalid map coordinates.");
+      return;
+    }
 
     setForm((previous) => ({
       ...previous,
-      latitude: latitude.toFixed(7),
-      longitude: longitude.toFixed(7),
+      latitude: lat.toFixed(7),
+      longitude: lon.toFixed(7),
     }));
+
+    setSuggestions([]);
+
+    try {
+      const params = new URLSearchParams({
+        lat: String(lat),
+        lon: String(lon),
+        lang: "en",
+      });
+
+      const response = await fetch(
+        `https://photon.komoot.io/reverse/?${params.toString()}`,
+      );
+
+      if (!response.ok) {
+        throw new Error(`Reverse geocoding failed (${response.status})`);
+      }
+
+      const data = await response.json();
+
+      const properties = data.features?.[0]?.properties;
+
+      const address = properties ? getFullAddress(properties) : "";
+
+      if (address) {
+        selectedAddressRef.current = address;
+
+        setForm((previous) => ({
+          ...previous,
+          address,
+        }));
+      }
+    } catch (error) {
+      console.error("Reverse geocoding error:", error);
+    }
   };
 
   // Open create form
@@ -351,11 +415,9 @@ function OfficeManagement() {
 
       if (editingId) {
         await updateOffice(editingId, payload);
-
         showSuccess("Office updated successfully.");
       } else {
         await createOffice(payload);
-
         showSuccess("Office created successfully.");
       }
 
@@ -417,7 +479,6 @@ function OfficeManagement() {
     Number.isFinite(Number(form.longitude))
       ? [Number(form.latitude), Number(form.longitude)]
       : null;
-
   return (
     <div className="min-h-screen bg-slate-50 p-5 md:p-8">
       <div className="mx-auto max-w-7xl">
@@ -757,8 +818,9 @@ function OfficeManagement() {
                             })}
                           </div>
                         )}
+
                         <p className="mt-2 text-xs text-slate-400">
-                          Type at least 4 characters and select a suggested
+                          Type at least 3 characters and select a suggested
                           address to fetch coordinates automatically.
                         </p>
                       </div>
@@ -858,7 +920,7 @@ function OfficeManagement() {
                   <div className="h-[420px] overflow-hidden rounded-2xl border border-slate-200">
                     <MapContainer
                       center={selectedPosition || defaultCenter}
-                      zoom={selectedPosition ? 18 : 5}
+                      zoom={selectedPosition ? 18 : 12}
                       scrollWheelZoom
                       className="h-full w-full"
                     >
@@ -872,16 +934,34 @@ function OfficeManagement() {
                       <LocationPicker onSelect={selectLocation} />
 
                       {selectedPosition && (
-                        <Circle
-                          center={selectedPosition}
-                          radius={Number(form.radius) || 100}
-                          pathOptions={{
-                            color: "#2563eb",
-                            fillColor: "#3b82f6",
-                            fillOpacity: 0.2,
-                            weight: 2,
-                          }}
-                        />
+                        <>
+                          <Marker
+                            position={selectedPosition}
+                            icon={officeMarkerIcon}
+                            draggable={true}
+                            eventHandlers={{
+                              dragend: (event) => {
+                                const position = event.target.getLatLng();
+
+                                selectLocation({
+                                  latitude: position.lat,
+                                  longitude: position.lng,
+                                });
+                              },
+                            }}
+                          />
+
+                          <Circle
+                            center={selectedPosition}
+                            radius={Number(form.radius) || 100}
+                            pathOptions={{
+                              color: "#2563eb",
+                              fillColor: "#3b82f6",
+                              fillOpacity: 0.2,
+                              weight: 2,
+                            }}
+                          />
+                        </>
                       )}
                     </MapContainer>
                   </div>
