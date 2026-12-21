@@ -3,6 +3,7 @@ import AppRoutes from "./routes/AppRoutes";
 import { AuthProvider } from "./context/AuthContext";
 import { AdminProvider } from "./context/AdminContext";
 import { AttendanceProvider } from "./context/AttendanceContext";
+import InstallApp from "./components/InstallApp";
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
           {" "}
          <AttendanceProvider>
            <AppRoutes />
+           <InstallApp/>
          </AttendanceProvider>
         </AdminProvider>
       </AuthProvider>
