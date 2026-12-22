@@ -8,11 +8,13 @@ import {
   Bell,
   Menu,
   X,
+  UserRound,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
 import MyAttendance from "./MyAttendance";
+import Profile from "../profile/Profile";
 
 function EmployeeDashboard() {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ function EmployeeDashboard() {
     { label: "Dashboard", id: "dashboard", icon: LayoutDashboard },
     { label: "My Attendance", id: "attendance", icon: ClipboardCheck },
     { label: "Attendance History", id: "history", icon: History },
+    { label: "My Profile", id: "profile", icon: UserRound },
   ];
 
   const handleMenuClick = (id) => {
@@ -54,7 +57,7 @@ function EmployeeDashboard() {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Brand - Fixed Top */}
+        {/* Brand */}
         <div className="shrink-0 px-6 py-6 border-b border-slate-800 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">
@@ -73,7 +76,7 @@ function EmployeeDashboard() {
           </button>
         </div>
 
-        {/* Navigation - Only This Section Scrolls */}
+        {/* Navigation */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5">
           <p className="text-xs uppercase tracking-wider text-slate-500 mb-4">
             My Workspace
@@ -102,11 +105,28 @@ function EmployeeDashboard() {
           </nav>
         </div>
 
-        {/* User + Logout - Fixed Bottom */}
+        {/* User + Logout */}
         <div className="shrink-0 p-5 border-t border-slate-800 bg-slate-950">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-              {user?.name?.charAt(0)?.toUpperCase() || "E"}
+
+          <button
+            type="button"
+            onClick={() => handleMenuClick("profile")}
+            className={`flex items-center gap-3 mb-4 w-full text-left rounded-xl p-2 transition ${
+              activeTab === "profile"
+                ? "bg-slate-800"
+                : "hover:bg-slate-900"
+            }`}
+          >
+            <div className="w-10 h-10 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold overflow-hidden">
+              {user?.profileImage ? (
+                <img
+                  src={user.profileImage}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                user?.name?.charAt(0)?.toUpperCase() || "E"
+              )}
             </div>
 
             <div className="min-w-0">
@@ -117,7 +137,7 @@ function EmployeeDashboard() {
                 {user?.designation || "Employee"}
               </p>
             </div>
-          </div>
+          </button>
 
           <button
             onClick={handleLogout}
@@ -129,7 +149,7 @@ function EmployeeDashboard() {
         </div>
       </aside>
 
-      {/* Main Content - Independent Scroll */}
+      {/* Main Content */}
       <main className="flex-1 min-w-0 h-dvh overflow-y-auto overscroll-contain">
 
         {/* Header */}
@@ -148,7 +168,9 @@ function EmployeeDashboard() {
                   ? "Employee Dashboard"
                   : activeTab === "attendance"
                     ? "My Attendance"
-                    : "Attendance History"}
+                    : activeTab === "history"
+                      ? "Attendance History"
+                      : "My Profile"}
               </h2>
 
               <p className="text-sm text-slate-500">
@@ -163,62 +185,83 @@ function EmployeeDashboard() {
               <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
             </button>
 
-            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-              {user?.name?.charAt(0)?.toUpperCase() || "E"}
-            </div>
+            <button
+              type="button"
+              onClick={() => handleMenuClick("profile")}
+              className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold overflow-hidden"
+            >
+              {user?.profileImage ? (
+                <img
+                  src={user.profileImage}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                user?.name?.charAt(0)?.toUpperCase() || "E"
+              )}
+            </button>
           </div>
         </header>
 
         {/* Page Content */}
-        <div className="p-4 md:p-8">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-slate-800">
-              Good day, {user?.name || "Employee"}!
-            </h2>
+        {activeTab === "profile" ? (
+          <Profile />
+        ) : (
+          <div className="p-4 md:p-8">
 
-            <p className="text-sm text-slate-500 mt-1">
-              Manage your attendance and track your working hours.
-            </p>
+            {activeTab === "dashboard" && (
+              <>
+                <div className="mb-6">
+                  <h2 className="text-2xl font-bold text-slate-800">
+                    Good day, {user?.name || "Employee"}!
+                  </h2>
+
+                  <p className="text-sm text-slate-500 mt-1">
+                    Manage your attendance and track your working hours.
+                  </p>
+                </div>
+
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                    <p className="text-sm text-slate-500">Employee</p>
+                    <h3 className="text-xl font-bold text-slate-800 mt-2">
+                      {user?.name || "Employee"}
+                    </h3>
+                    <p className="text-sm text-slate-500 mt-1">
+                      {user?.designation || "Team Member"}
+                    </p>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                    <p className="text-sm text-slate-500">Department</p>
+                    <h3 className="text-xl font-bold text-slate-800 mt-2">
+                      {user?.department || "--"}
+                    </h3>
+                  </div>
+
+                  <div className="bg-white border border-slate-200 rounded-2xl p-6">
+                    <p className="text-sm text-slate-500">Attendance</p>
+                    <h3 className="text-xl font-bold text-slate-800 mt-2">
+                      Track your day
+                    </h3>
+                    <button
+                      onClick={() => setActiveTab("attendance")}
+                      className="mt-3 text-sm font-semibold text-blue-600 hover:text-blue-700"
+                    >
+                      Open attendance →
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === "attendance" && <MyAttendance />}
+
+            {activeTab === "history" && (
+              <MyAttendance showHistoryOnly />
+            )}
           </div>
-
-          {activeTab === "dashboard" && (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6">
-                <p className="text-sm text-slate-500">Employee</p>
-                <h3 className="text-xl font-bold text-slate-800 mt-2">
-                  {user?.name || "Employee"}
-                </h3>
-                <p className="text-sm text-slate-500 mt-1">
-                  {user?.designation || "Team Member"}
-                </p>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-2xl p-6">
-                <p className="text-sm text-slate-500">Department</p>
-                <h3 className="text-xl font-bold text-slate-800 mt-2">
-                  {user?.department || "--"}
-                </h3>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-2xl p-6">
-                <p className="text-sm text-slate-500">Attendance</p>
-                <h3 className="text-xl font-bold text-slate-800 mt-2">
-                  Track your day
-                </h3>
-                <button
-                  onClick={() => setActiveTab("attendance")}
-                  className="mt-3 text-sm font-semibold text-blue-600 hover:text-blue-700"
-                >
-                  Open attendance →
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "attendance" && <MyAttendance />}
-
-          {activeTab === "history" && <MyAttendance showHistoryOnly />}
-        </div>
+        )}
       </main>
     </div>
   );
