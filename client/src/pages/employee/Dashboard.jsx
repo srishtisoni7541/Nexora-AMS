@@ -38,7 +38,9 @@ function EmployeeDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex">
+    <div className="h-dvh w-full overflow-hidden bg-slate-100 flex">
+
+      {/* Mobile Overlay */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 md:hidden"
@@ -46,33 +48,38 @@ function EmployeeDashboard() {
         />
       )}
 
+      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-950 text-white flex flex-col shrink-0 transition-transform duration-300 md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 h-dvh bg-slate-950 text-white flex flex-col shrink-0 overflow-hidden transition-transform duration-300 md:relative md:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="px-6 py-6 border-b border-slate-800 flex items-center justify-between">
+        {/* Brand - Fixed Top */}
+        <div className="shrink-0 px-6 py-6 border-b border-slate-800 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">
               CWS<span className="text-blue-500">AMS</span>
             </h1>
-            <p className="text-xs text-slate-400 mt-1">Employee Portal</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Employee Portal
+            </p>
           </div>
 
           <button
             onClick={() => setSidebarOpen(false)}
-            className="md:hidden text-slate-400"
+            className="md:hidden text-slate-400 hover:text-white"
           >
             <X size={21} />
           </button>
         </div>
 
-        <div className="p-5 flex-1">
+        {/* Navigation - Only This Section Scrolls */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5">
           <p className="text-xs uppercase tracking-wider text-slate-500 mb-4">
             My Workspace
           </p>
 
-          <nav className="space-y-2">
+          <nav className="flex flex-col gap-2">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -81,13 +88,13 @@ function EmployeeDashboard() {
                 <button
                   key={item.id}
                   onClick={() => handleMenuClick(item.id)}
-                  className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl text-sm transition ${
+                  className={`flex items-center gap-3 w-full shrink-0 px-3 py-3 rounded-xl text-sm transition ${
                     isActive
                       ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
                       : "text-slate-400 hover:bg-slate-800 hover:text-white"
                   }`}
                 >
-                  <Icon size={19} />
+                  <Icon size={19} className="shrink-0" />
                   {item.label}
                 </button>
               );
@@ -95,9 +102,10 @@ function EmployeeDashboard() {
           </nav>
         </div>
 
-        <div className="p-5 border-t border-slate-800">
+        {/* User + Logout - Fixed Bottom */}
+        <div className="shrink-0 p-5 border-t border-slate-800 bg-slate-950">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
               {user?.name?.charAt(0)?.toUpperCase() || "E"}
             </div>
 
@@ -113,7 +121,7 @@ function EmployeeDashboard() {
 
           <button
             onClick={handleLogout}
-            className="flex items-center gap-3 text-slate-400 hover:text-red-400 w-full px-3 py-2 transition"
+            className="flex items-center gap-3 text-slate-400 hover:text-red-400 w-full px-3 py-2 rounded-lg transition hover:bg-slate-900"
           >
             <LogOut size={19} />
             Logout
@@ -121,8 +129,11 @@ function EmployeeDashboard() {
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0">
-        <header className="bg-white border-b border-slate-200 px-5 md:px-8 py-4 flex justify-between items-center">
+      {/* Main Content - Independent Scroll */}
+      <main className="flex-1 min-w-0 h-dvh overflow-y-auto overscroll-contain">
+
+        {/* Header */}
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-5 md:px-8 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -158,6 +169,7 @@ function EmployeeDashboard() {
           </div>
         </header>
 
+        {/* Page Content */}
         <div className="p-4 md:p-8">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-slate-800">

@@ -5,6 +5,7 @@ import User from "../models/user.model.js";
 import Organisation from "../models/organisation.model.js";
 
 import { generateAccessToken } from "../utils/jwt.util.js";
+import { compressProfileImage } from "./profile.service.js";
 
 // ================= LOGIN SERVICE =================
 
@@ -219,35 +220,41 @@ export const getMyProfileService = async (userId) => {
     throw error;
   }
 
+  console.log("DATABASE PROFILE IMAGE:", user.profileImage);
+  console.log("IMAGE DATA:", user.profileImage?.data);
+  console.log(
+    "IMAGE BUFFER LENGTH:",
+    user.profileImage?.data?.length
+  );
+
   return user;
 };
-
 // ================= UPDATE MY PROFILE =================
 
-export const updateMyProfileService = async (userId, data) => {
-  const allowedFields = [
-    "name",
-    "phone",
-    "designation",
-    "profileImage",
-  ];
+
+
+export const updateMyProfileService = async (
+  userId,
+  data,
+  profileImage = null
+) => {
+  const allowedFields = ["name", "phone", "designation"];
 
   const updates = {};
 
+  // Only allow approved fields
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
       updates[field] = data[field];
     }
   }
 
-  if (Object.keys(updates).length === 0) {
-    const error = new Error("No valid fields provided for update");
-    error.statusCode = 400;
-    throw error;
-  }
-
+  // Name validation
   if (updates.name !== undefined) {
-    if (typeof updates.name !== "string" || !updates.name.trim()) {
+    if (
+      typeof updates.name !== "string" ||
+      !updates.name.trim()
+    ) {
       const error = new Error("Name cannot be empty");
       error.statusCode = 400;
       throw error;
@@ -256,6 +263,7 @@ export const updateMyProfileService = async (userId, data) => {
     updates.name = updates.name.trim();
   }
 
+  // Phone validation
   if (updates.phone !== undefined) {
     if (typeof updates.phone !== "string") {
       const error = new Error("Phone must be a string");
@@ -266,6 +274,7 @@ export const updateMyProfileService = async (userId, data) => {
     updates.phone = updates.phone.trim();
   }
 
+  // Designation validation
   if (updates.designation !== undefined) {
     if (typeof updates.designation !== "string") {
       const error = new Error("Designation must be a string");
@@ -276,23 +285,12 @@ export const updateMyProfileService = async (userId, data) => {
     updates.designation = updates.designation.trim();
   }
 
-  const user = await User.findOneAndUpdate(
-    {
-      _id: userId,
-      isActive: true,
-      isDeleted: { $ne: true },
-    },
-    {
-      $set: updates,
-    },
-    {
-      new: true,
-      runValidators: true,
-    }
-  )
-    .select("-passwordHash -tokenVersion")
-    .populate("organization", "name")
-    .populate("assignedOffice", "name address");
+  // Find user
+  const user = await User.findOne({
+    _id: userId,
+    isActive: true,
+    isDeleted: { $ne: true },
+  });
 
   if (!user) {
     const error = new Error("User not found");
@@ -300,5 +298,77 @@ export const updateMyProfileService = async (userId, data) => {
     throw error;
   }
 
-  return user;
+  // Update normal fields
+  if (updates.name !== undefined) {
+    user.name = updates.name;
+  }
+
+  if (updates.phone !== undefined) {
+    user.phone = updates.phone;
+  }
+
+  if (updates.designation !== undefined) {
+    user.designation = updates.designation;
+  }
+
+  // Compress and save image only once
+  if (profileImage?.buffer) {
+    const compressedImage = await compressProfileImage(
+      profileImage.buffer
+    );
+
+    user.profileImage = {
+      data: Buffer.from(compressedImage.data),
+      contentType: compressedImage.contentType,
+    };
+
+    console.log(
+      "Compressed image size:",
+      compressedImage.data.length
+    );
+  }
+
+  // Check valid updates
+  if (
+    updates.name === undefined &&
+    updates.phone === undefined &&
+    updates.designation === undefined &&
+    !profileImage
+  ) {
+    const error = new Error("No valid fields provided");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Save user
+  await user.save();
+
+  console.log(
+    "SAVED IMAGE BUFFER LENGTH:",
+    user.profileImage?.data?.length
+  );
+
+  // Fetch updated user
+  const updatedUser = await User.findOne({
+    _id: userId,
+    isActive: true,
+    isDeleted: { $ne: true },
+  })
+    .select("-passwordHash -tokenVersion")
+    .populate("organization", "name")
+    .populate("assignedOffice", "name address");
+
+  if (!updatedUser) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  console.log(
+    "FETCHED IMAGE BUFFER LENGTH:",
+    updatedUser.profileImage?.data?.length
+  );
+
+  return updatedUser;
 };
+

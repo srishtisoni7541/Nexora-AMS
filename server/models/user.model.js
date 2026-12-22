@@ -65,8 +65,14 @@ const userSchema = new mongoose.Schema(
     },
 
     profileImage: {
-      type: String,
-      default: null,
+      data: {
+        type: Buffer,
+        default: null,
+      },
+      contentType: {
+        type: String,
+        default: null,
+      },
     },
 
     isActive: {

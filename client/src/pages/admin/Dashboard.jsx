@@ -8,11 +8,14 @@ import {
   UserCheck,
   UserX,
   CalendarDays,
+  ArrowUpRight,
 } from "lucide-react";
-import Sidebar from "../../components/Layout/Sidebar";
 
+import { useNavigate } from "react-router-dom";
 
 function AdminDashboard() {
+  const navigate = useNavigate();
+
   const user = JSON.parse(localStorage.getItem("user") || "null");
 
   const stats = [
@@ -21,230 +24,335 @@ function AdminDashboard() {
       value: "120",
       icon: Users,
       color: "blue",
+      description: "Registered employees",
     },
     {
       title: "Present Today",
       value: "98",
       icon: UserCheck,
       color: "green",
+      description: "Employees present today",
     },
     {
       title: "Absent Today",
       value: "12",
       icon: UserX,
       color: "red",
+      description: "Employees absent today",
     },
     {
       title: "Late Arrivals",
       value: "10",
       icon: Clock3,
       color: "orange",
+      description: "Late check-ins today",
+    },
+  ];
+
+  const colors = {
+    blue: "bg-blue-100 text-blue-600",
+    green: "bg-green-100 text-green-600",
+    red: "bg-red-100 text-red-600",
+    orange: "bg-orange-100 text-orange-600",
+  };
+
+  const quickActions = [
+    {
+      icon: Users,
+      label: "Manage Employees",
+      description: "View and manage employees",
+      path: "/admin/employees",
+    },
+    {
+      icon: ClipboardCheck,
+      label: "View Attendance",
+      description: "Check employee attendance",
+      path: "/admin/attendance",
+    },
+    {
+      icon: MapPin,
+      label: "Manage Locations",
+      description: "Manage office locations",
+      path: "/admin/offices",
+    },
+    {
+      icon: CalendarDays,
+      label: "View Reports",
+      description: "Attendance and employee reports",
+      path: "/admin/reports",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 flex">
+    <div className="min-h-full bg-slate-100">
 
-      {/* Common Role Based Sidebar */}
-      <Sidebar role="admin" />
+      {/* Topbar */}
+      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-5 md:px-8 py-4 flex items-center justify-between gap-4">
 
-      {/* Main Content */}
-      <main className="flex-1 min-w-0">
+        <div>
+          <h2 className="text-xl font-bold text-slate-800">
+            Dashboard
+          </h2>
 
-        {/* Topbar */}
-        <header className="bg-white border-b border-slate-200 px-5 md:px-8 py-4 flex items-center justify-between gap-4">
+          <p className="text-sm text-slate-500">
+            Welcome back, {user?.name || "Admin"}
+          </p>
+        </div>
 
-          <div>
-            <h2 className="text-xl font-bold text-slate-800">
-              Dashboard
-            </h2>
-            <p className="text-sm text-slate-500">
-              Welcome back, {user?.name || "Admin"}
-            </p>
-          </div>
+        <div className="flex items-center gap-4">
 
-          <div className="flex items-center gap-4">
-            <button className="text-slate-500 hover:text-blue-600">
-              <Bell size={21} />
-            </button>
+          <button
+            type="button"
+            className="relative text-slate-500 hover:text-blue-600 transition"
+            aria-label="Notifications"
+          >
+            <Bell size={21} />
 
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-                {user?.name?.charAt(0)?.toUpperCase() || "A"}
-              </div>
+            <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
+          </button>
 
-              <div className="hidden sm:block">
-                <p className="text-sm font-semibold text-slate-800">
-                  {user?.name || "Admin"}
-                </p>
-                <p className="text-xs text-slate-500">
-                  Administrator
-                </p>
-              </div>
-            </div>
-          </div>
-        </header>
+          <div className="flex items-center gap-3">
 
-        {/* Dashboard Body */}
-        <div className="p-5 md:p-8">
-
-          <div className="mb-7">
-            <h2 className="text-2xl font-bold text-slate-800">
-              Overview
-            </h2>
-            <p className="text-slate-500 text-sm mt-1">
-              Here's what's happening in your organization today.
-            </p>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-
-            {stats.map((item) => {
-              const Icon = item.icon;
-
-              const colors = {
-                blue: "bg-blue-100 text-blue-600",
-                green: "bg-green-100 text-green-600",
-                red: "bg-red-100 text-red-600",
-                orange: "bg-orange-100 text-orange-600",
-              };
-
-              return (
-                <div
-                  key={item.title}
-                  className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"
-                >
-                  <div className="flex justify-between items-center">
-                    <p className="text-sm text-slate-500">
-                      {item.title}
-                    </p>
-
-                    <div className={`p-3 rounded-xl ${colors[item.color]}`}>
-                      <Icon size={21} />
-                    </div>
-                  </div>
-
-                  <h3 className="text-3xl font-bold text-slate-800 mt-5">
-                    {item.value}
-                  </h3>
-
-                  <p className="text-xs text-slate-400 mt-2">
-                    Today's overview
-                  </p>
-                </div>
-              );
-            })}
-
-          </div>
-
-          {/* Attendance Overview */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-7">
-
-            <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-6">
-              <div className="flex justify-between items-center mb-6">
-                <div>
-                  <h3 className="font-bold text-slate-800">
-                    Today's Attendance
-                  </h3>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Employee attendance summary
-                  </p>
-                </div>
-
-                <span className="text-sm text-slate-500">
-                  {new Date().toLocaleDateString("en-IN")}
-                </span>
-              </div>
-
-              <div className="space-y-6">
-                <AttendanceBar
-                  label="Present"
-                  value={98}
-                  total={120}
-                  color="bg-green-500"
-                />
-
-                <AttendanceBar
-                  label="Absent"
-                  value={12}
-                  total={120}
-                  color="bg-red-500"
-                />
-
-                <AttendanceBar
-                  label="Late Arrivals"
-                  value={10}
-                  total={120}
-                  color="bg-orange-500"
-                />
-              </div>
+            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+              {user?.name?.charAt(0)?.toUpperCase() || "A"}
             </div>
 
-            {/* Quick Actions */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h3 className="font-bold text-slate-800 mb-2">
-                Quick Actions
-              </h3>
-
-              <p className="text-sm text-slate-500 mb-5">
-                Manage your organization
+            <div className="hidden sm:block">
+              <p className="text-sm font-semibold text-slate-800">
+                {user?.name || "Admin"}
               </p>
 
-              <div className="space-y-3">
-                <QuickAction
-                  icon={Users}
-                  label="Manage Employees"
-                />
-                <QuickAction
-                  icon={ClipboardCheck}
-                  label="View Attendance"
-                />
-                <QuickAction
-                  icon={MapPin}
-                  label="Manage Locations"
-                />
-                <QuickAction
-                  icon={CalendarDays}
-                  label="View Reports"
-                />
-              </div>
+              <p className="text-xs text-slate-500">
+                Administrator
+              </p>
             </div>
 
           </div>
         </div>
-      </main>
+      </header>
+
+      {/* Dashboard Content */}
+      <div className="p-5 md:p-8">
+
+        {/* Welcome Section */}
+        <div className="mb-7">
+          <h2 className="text-2xl font-bold text-slate-800">
+            Overview
+          </h2>
+
+          <p className="text-slate-500 text-sm mt-1">
+            Here's what's happening in your organization today.
+          </p>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+
+          {stats.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <div
+                key={item.title}
+                className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition"
+              >
+                <div className="flex justify-between items-center">
+
+                  <p className="text-sm text-slate-500">
+                    {item.title}
+                  </p>
+
+                  <div className={`p-3 rounded-xl ${colors[item.color]}`}>
+                    <Icon size={21} />
+                  </div>
+
+                </div>
+
+                <h3 className="text-3xl font-bold text-slate-800 mt-5">
+                  {item.value}
+                </h3>
+
+                <p className="text-xs text-slate-400 mt-2">
+                  {item.description}
+                </p>
+              </div>
+            );
+          })}
+
+        </div>
+
+        {/* Attendance Overview + Quick Actions */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-7">
+
+          {/* Attendance Overview */}
+          <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-6">
+
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+
+              <div>
+                <h3 className="font-bold text-slate-800">
+                  Today's Attendance
+                </h3>
+
+                <p className="text-sm text-slate-500 mt-1">
+                  Employee attendance summary
+                </p>
+              </div>
+
+              <span className="text-sm text-slate-500">
+                {new Date().toLocaleDateString("en-IN")}
+              </span>
+
+            </div>
+
+            <div className="space-y-6">
+
+              <AttendanceBar
+                label="Present"
+                value={98}
+                total={120}
+                color="bg-green-500"
+              />
+
+              <AttendanceBar
+                label="Absent"
+                value={12}
+                total={120}
+                color="bg-red-500"
+              />
+
+              <AttendanceBar
+                label="Late Arrivals"
+                value={10}
+                total={120}
+                color="bg-orange-500"
+              />
+
+            </div>
+
+          </div>
+
+          {/* Quick Actions */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+
+            <h3 className="font-bold text-slate-800 mb-2">
+              Quick Actions
+            </h3>
+
+            <p className="text-sm text-slate-500 mb-5">
+              Manage your organization
+            </p>
+
+            <div className="space-y-3">
+
+              {quickActions.map((action) => (
+                <QuickAction
+                  key={action.path}
+                  icon={action.icon}
+                  label={action.label}
+                  description={action.description}
+                  onClick={() => navigate(action.path)}
+                />
+              ))}
+
+            </div>
+
+          </div>
+
+        </div>
+
+        {/* Additional Information */}
+        <div className="mt-7 bg-white rounded-2xl border border-slate-200 p-6">
+
+          <div className="flex items-center justify-between gap-3">
+
+            <div>
+              <h3 className="font-bold text-slate-800">
+                Attendance Management
+              </h3>
+
+              <p className="text-sm text-slate-500 mt-1">
+                Monitor attendance records and manage exceptions.
+              </p>
+            </div>
+
+            <button
+              onClick={() => navigate("/admin/attendance")}
+              className="flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-700 transition shrink-0"
+            >
+              View All
+              <ArrowUpRight size={17} />
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
     </div>
   );
 }
 
 function AttendanceBar({ label, value, total, color }) {
+  const percentage = total > 0 ? (value / total) * 100 : 0;
+
   return (
     <div>
+
       <div className="flex justify-between text-sm mb-2">
-        <span className="text-slate-600">{label}</span>
+
+        <span className="text-slate-600">
+          {label}
+        </span>
+
         <span className="font-semibold text-slate-800">
           {value} / {total}
         </span>
+
       </div>
 
       <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+
         <div
-          className={`${color} h-full rounded-full`}
-          style={{ width: `${(value / total) * 100}%` }}
+          className={`${color} h-full rounded-full transition-all duration-500`}
+          style={{ width: `${percentage}%` }}
         />
+
       </div>
+
     </div>
   );
 }
 
-function QuickAction({ icon: Icon, label }) {
+function QuickAction({ icon: Icon, label, description, onClick }) {
   return (
-    <button className="w-full flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition text-left">
-      <Icon size={19} className="text-blue-600" />
-      <span className="text-sm font-medium text-slate-700">
-        {label}
-      </span>
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 hover:border-blue-200 transition text-left group"
+    >
+
+      <div className="p-2 rounded-lg bg-blue-50 group-hover:bg-blue-100 transition">
+        <Icon size={19} className="text-blue-600" />
+      </div>
+
+      <div className="flex-1 min-w-0">
+
+        <p className="text-sm font-medium text-slate-700">
+          {label}
+        </p>
+
+        <p className="text-xs text-slate-400 mt-0.5">
+          {description}
+        </p>
+
+      </div>
+
+      <ArrowUpRight
+        size={16}
+        className="text-slate-400 group-hover:text-blue-600 transition"
+      />
+
     </button>
   );
 }

@@ -1,10 +1,10 @@
 
 import api from "./api";
 
+// Login
 export const loginService = async (credentials) => {
   const response = await api.post("/auth/login", credentials);
 
-  // Supports both { data: { accessToken } } and { accessToken }
   const result = response.data?.data ?? response.data;
 
   if (!result?.accessToken) {
@@ -17,7 +17,22 @@ export const loginService = async (credentials) => {
   return result;
 };
 
+// Logout
 export const logoutService = () => {
   localStorage.removeItem("accessToken");
   localStorage.removeItem("user");
+};
+
+// Get My Profile
+export const getMyProfileService = async () => {
+  const response = await api.get("/auth/me");
+
+  return response.data?.data ?? response.data;
+};
+
+// Update My Profile
+export const updateMyProfileService = async (formData) => {
+  const response = await api.patch("/auth/me", formData);
+
+  return response.data?.data ?? response.data;
 };
