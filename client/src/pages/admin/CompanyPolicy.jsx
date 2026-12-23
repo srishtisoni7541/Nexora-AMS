@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   getCompanyPolicy,
@@ -81,36 +80,42 @@ const CompanyPolicy = () => {
       setError("");
 
       const result = await getCompanyPolicy();
-
       const savedPolicy = result?.policy ?? result;
 
       setPolicy((prev) => ({
         ...prev,
         ...savedPolicy,
+
         officeTiming: {
           ...prev.officeTiming,
           ...savedPolicy.officeTiming,
         },
+
         latePolicy: {
           ...prev.latePolicy,
           ...savedPolicy.latePolicy,
         },
+
         lunchPolicy: {
           ...prev.lunchPolicy,
           ...savedPolicy.lunchPolicy,
         },
+
         geofencePolicy: {
           ...prev.geofencePolicy,
           ...savedPolicy.geofencePolicy,
         },
+
         autoCheckout: {
           ...prev.autoCheckout,
           ...savedPolicy.autoCheckout,
         },
+
         overtimePolicy: {
           ...prev.overtimePolicy,
           ...savedPolicy.overtimePolicy,
         },
+
         halfDayPolicy: {
           ...prev.halfDayPolicy,
           ...savedPolicy.halfDayPolicy,
@@ -214,42 +219,43 @@ const CompanyPolicy = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center">
+      <div className="mobile-page flex min-h-[60vh] items-center justify-center bg-gray-950 px-4 text-center text-white">
         Loading company policy...
       </div>
     );
   }
 
   const inputClass =
-    "w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-white outline-none focus:border-blue-500";
+    "w-full min-w-0 rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-500";
 
   const sectionClass =
-    "rounded-xl border border-gray-800 bg-gray-900 p-5 space-y-5";
+    "mobile-card space-y-5 rounded-xl border border-gray-800 bg-gray-900 p-5";
 
   const headingClass = "text-lg font-semibold text-white";
 
   const labelClass = "mb-2 block text-sm text-gray-400";
 
   const Toggle = ({ label, checked, onChange }) => (
-    <label className="flex cursor-pointer items-center justify-between gap-4">
-      <span className="text-sm text-gray-300">{label}</span>
+    <label className="flex min-w-0 cursor-pointer items-center justify-between gap-4 rounded-lg py-1">
+      <span className="min-w-0 break-words text-sm text-gray-300">
+        {label}
+      </span>
 
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-5 w-5 accent-blue-500"
+        className="h-5 w-5 shrink-0 accent-blue-500"
       />
     </label>
   );
 
   return (
-    <div className="min-h-screen bg-gray-950 p-4 text-white md:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-
+    <div className="mobile-page min-w-0 bg-gray-950 text-white">
+      <div className="mobile-container mx-auto max-w-6xl space-y-6">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+        <div className="mobile-flex">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold">
               Company Policy
             </h1>
@@ -260,24 +266,26 @@ const CompanyPolicy = () => {
           </div>
 
           <span
-            className={`rounded-full px-4 py-2 text-sm ${
+            className={`inline-flex w-fit shrink-0 rounded-full px-4 py-2 text-xs font-medium sm:text-sm ${
               isConfigured
                 ? "bg-green-500/10 text-green-400"
                 : "bg-yellow-500/10 text-yellow-400"
             }`}
           >
-            {isConfigured ? "Policy Configured" : "Setup Required"}
+            {isConfigured
+              ? "Policy Configured"
+              : "Setup Required"}
           </span>
         </div>
 
+        {/* Error */}
         {error && (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+          <div className="break-words rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-
           {/* General Settings */}
           <section className={sectionClass}>
             <h2 className={headingClass}>General Settings</h2>
@@ -317,8 +325,8 @@ const CompanyPolicy = () => {
           <section className={sectionClass}>
             <h2 className={headingClass}>Office Timing</h2>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
+            <div className="mobile-form-grid">
+              <div className="min-w-0">
                 <label className={labelClass}>
                   Office Start Time
                 </label>
@@ -337,7 +345,7 @@ const CompanyPolicy = () => {
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className={labelClass}>
                   Office End Time
                 </label>
@@ -356,7 +364,7 @@ const CompanyPolicy = () => {
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className={labelClass}>
                   Required Working Hours (Minutes)
                 </label>
@@ -383,11 +391,11 @@ const CompanyPolicy = () => {
                 Working Days
               </label>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {weekdays.map((day) => (
                   <label
                     key={day.value}
-                    className="flex items-center gap-2 rounded-lg bg-gray-800 p-3 text-sm"
+                    className="flex min-w-0 items-center gap-2 rounded-lg bg-gray-800 p-3 text-sm"
                   >
                     <input
                       type="checkbox"
@@ -395,10 +403,10 @@ const CompanyPolicy = () => {
                         day.value
                       )}
                       onChange={() => toggleWorkingDay(day.value)}
-                      className="accent-blue-500"
+                      className="shrink-0 accent-blue-500"
                     />
 
-                    {day.label}
+                    <span>{day.label}</span>
                   </label>
                 ))}
               </div>
@@ -407,7 +415,9 @@ const CompanyPolicy = () => {
 
           {/* Late Policy */}
           <section className={sectionClass}>
-            <h2 className={headingClass}>Late Arrival Policy</h2>
+            <h2 className={headingClass}>
+              Late Arrival Policy
+            </h2>
 
             <Toggle
               label="Enable Late Arrival Policy"
@@ -418,7 +428,7 @@ const CompanyPolicy = () => {
             />
 
             {policy.latePolicy.enabled && (
-              <div>
+              <div className="max-w-full sm:max-w-sm">
                 <label className={labelClass}>
                   Grace Period (Minutes)
                 </label>
@@ -442,7 +452,9 @@ const CompanyPolicy = () => {
 
           {/* Lunch Policy */}
           <section className={sectionClass}>
-            <h2 className={headingClass}>Lunch & Break Policy</h2>
+            <h2 className={headingClass}>
+              Lunch & Break Policy
+            </h2>
 
             <Toggle
               label="Enable Lunch / Break"
@@ -454,81 +466,85 @@ const CompanyPolicy = () => {
 
             {policy.lunchPolicy.enabled && (
               <>
-                <div>
-                  <label className={labelClass}>
-                    Lunch Mode
-                  </label>
+                <div className="mobile-form-grid">
+                  <div className="min-w-0">
+                    <label className={labelClass}>
+                      Lunch Mode
+                    </label>
 
-                  <select
-                    className={inputClass}
-                    value={policy.lunchPolicy.mode}
-                    onChange={(e) =>
-                      updateField(
-                        "lunchPolicy",
-                        "mode",
-                        e.target.value
-                      )
-                    }
-                  >
-                    <option value="flexible">Flexible</option>
-                  </select>
+                    <select
+                      className={inputClass}
+                      value={policy.lunchPolicy.mode}
+                      onChange={(e) =>
+                        updateField(
+                          "lunchPolicy",
+                          "mode",
+                          e.target.value
+                        )
+                      }
+                    >
+                      <option value="flexible">Flexible</option>
+                    </select>
+                  </div>
+
+                  <div className="min-w-0">
+                    <label className={labelClass}>
+                      Maximum Lunch Duration (Minutes)
+                    </label>
+
+                    <input
+                      type="number"
+                      min="1"
+                      className={inputClass}
+                      value={policy.lunchPolicy.maxDurationMinutes}
+                      onChange={(e) =>
+                        updateField(
+                          "lunchPolicy",
+                          "maxDurationMinutes",
+                          Number(e.target.value)
+                        )
+                      }
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label className={labelClass}>
-                    Maximum Lunch Duration (Minutes)
-                  </label>
-
-                  <input
-                    type="number"
-                    min="1"
-                    className={inputClass}
-                    value={policy.lunchPolicy.maxDurationMinutes}
-                    onChange={(e) =>
+                <div className="space-y-3">
+                  <Toggle
+                    label="Allow Multiple Breaks"
+                    checked={policy.lunchPolicy.allowMultipleBreaks}
+                    onChange={(value) =>
                       updateField(
                         "lunchPolicy",
-                        "maxDurationMinutes",
-                        Number(e.target.value)
+                        "allowMultipleBreaks",
+                        value
+                      )
+                    }
+                  />
+
+                  <Toggle
+                    label="Require Manual Lunch Start"
+                    checked={policy.lunchPolicy.requireManualStart}
+                    onChange={(value) =>
+                      updateField(
+                        "lunchPolicy",
+                        "requireManualStart",
+                        value
+                      )
+                    }
+                  />
+
+                  <Toggle
+                    label="Require Manual Lunch End"
+                    checked={policy.lunchPolicy.requireManualEnd}
+                    onChange={(value) =>
+                      updateField(
+                        "lunchPolicy",
+                        "requireManualEnd",
+                        value
                       )
                     }
                   />
                 </div>
-
-                <Toggle
-                  label="Allow Multiple Breaks"
-                  checked={policy.lunchPolicy.allowMultipleBreaks}
-                  onChange={(value) =>
-                    updateField(
-                      "lunchPolicy",
-                      "allowMultipleBreaks",
-                      value
-                    )
-                  }
-                />
-
-                <Toggle
-                  label="Require Manual Lunch Start"
-                  checked={policy.lunchPolicy.requireManualStart}
-                  onChange={(value) =>
-                    updateField(
-                      "lunchPolicy",
-                      "requireManualStart",
-                      value
-                    )
-                  }
-                />
-
-                <Toggle
-                  label="Require Manual Lunch End"
-                  checked={policy.lunchPolicy.requireManualEnd}
-                  onChange={(value) =>
-                    updateField(
-                      "lunchPolicy",
-                      "requireManualEnd",
-                      value
-                    )
-                  }
-                />
               </>
             )}
           </section>
@@ -546,8 +562,8 @@ const CompanyPolicy = () => {
             />
 
             {policy.geofencePolicy.enabled && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
+              <div className="mobile-form-grid">
+                <div className="min-w-0">
                   <label className={labelClass}>
                     Office Radius (Meters)
                   </label>
@@ -567,7 +583,7 @@ const CompanyPolicy = () => {
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>
                     Maximum GPS Accuracy (Meters)
                   </label>
@@ -587,7 +603,7 @@ const CompanyPolicy = () => {
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>
                     Exit Confirmation Count
                   </label>
@@ -607,7 +623,7 @@ const CompanyPolicy = () => {
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>
                     Exit Confirmation Interval (Seconds)
                   </label>
@@ -632,7 +648,9 @@ const CompanyPolicy = () => {
 
           {/* Auto Checkout */}
           <section className={sectionClass}>
-            <h2 className={headingClass}>Automatic Checkout</h2>
+            <h2 className={headingClass}>
+              Automatic Checkout
+            </h2>
 
             <Toggle
               label="Enable Automatic Checkout"
@@ -670,7 +688,7 @@ const CompanyPolicy = () => {
             />
 
             {policy.overtimePolicy.enabled && (
-              <div>
+              <div className="max-w-full sm:max-w-sm">
                 <label className={labelClass}>
                   Minimum Overtime (Minutes)
                 </label>
@@ -705,7 +723,7 @@ const CompanyPolicy = () => {
             />
 
             {policy.halfDayPolicy.enabled && (
-              <div>
+              <div className="max-w-full sm:max-w-sm">
                 <label className={labelClass}>
                   Minimum Working Minutes
                 </label>
@@ -732,7 +750,7 @@ const CompanyPolicy = () => {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-blue-600 px-8 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mobile-full-width rounded-lg bg-blue-600 px-8 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving
                 ? "Saving..."
@@ -741,7 +759,6 @@ const CompanyPolicy = () => {
                   : "Save Company Policy"}
             </button>
           </div>
-
         </form>
       </div>
     </div>

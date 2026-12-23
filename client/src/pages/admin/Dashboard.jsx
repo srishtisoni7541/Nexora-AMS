@@ -1,4 +1,3 @@
-
 import {
   Users,
   ClipboardCheck,
@@ -87,23 +86,23 @@ function AdminDashboard() {
     <div className="min-h-full bg-slate-100">
 
       {/* Topbar */}
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-5 md:px-8 py-4 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-5 md:px-8 py-3 sm:py-4 flex items-center justify-between gap-3">
 
-        <div>
-          <h2 className="text-xl font-bold text-slate-800">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-800">
             Dashboard
           </h2>
 
-          <p className="text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-500 truncate">
             Welcome back, {user?.name || "Admin"}
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
 
           <button
             type="button"
-            className="relative text-slate-500 hover:text-blue-600 transition"
+            className="relative text-slate-500 hover:text-blue-600 transition p-1"
             aria-label="Notifications"
           >
             <Bell size={21} />
@@ -111,9 +110,9 @@ function AdminDashboard() {
             <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
 
-            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold shrink-0">
               {user?.name?.charAt(0)?.toUpperCase() || "A"}
             </div>
 
@@ -132,21 +131,21 @@ function AdminDashboard() {
       </header>
 
       {/* Dashboard Content */}
-      <div className="p-5 md:p-8">
+      <div className="p-4 sm:p-5 md:p-8">
 
         {/* Welcome Section */}
-        <div className="mb-7">
-          <h2 className="text-2xl font-bold text-slate-800">
+        <div className="mb-6 sm:mb-7">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-800">
             Overview
           </h2>
 
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-slate-500 text-xs sm:text-sm mt-1">
             Here's what's happening in your organization today.
           </p>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
 
           {stats.map((item) => {
             const Icon = item.icon;
@@ -154,25 +153,25 @@ function AdminDashboard() {
             return (
               <div
                 key={item.title}
-                className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition"
+                className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:shadow-md transition min-w-0"
               >
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2">
 
-                  <p className="text-sm text-slate-500">
+                  <p className="text-xs sm:text-sm text-slate-500">
                     {item.title}
                   </p>
 
-                  <div className={`p-3 rounded-xl ${colors[item.color]}`}>
-                    <Icon size={21} />
+                  <div className={`p-2 sm:p-3 rounded-xl shrink-0 ${colors[item.color]}`}>
+                    <Icon size={19} />
                   </div>
 
                 </div>
 
-                <h3 className="text-3xl font-bold text-slate-800 mt-5">
+                <h3 className="text-2xl sm:text-3xl font-bold text-slate-800 mt-4 sm:mt-5">
                   {item.value}
                 </h3>
 
-                <p className="text-xs text-slate-400 mt-2">
+                <p className="text-[11px] sm:text-xs text-slate-400 mt-2">
                   {item.description}
                 </p>
               </div>
@@ -182,24 +181,24 @@ function AdminDashboard() {
         </div>
 
         {/* Attendance Overview + Quick Actions */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-7">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-5 mt-5 sm:mt-7">
 
           {/* Attendance Overview */}
-          <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-6">
+          <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 min-w-0">
 
-            <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+            <div className="flex flex-wrap justify-between items-start sm:items-center gap-3 mb-6">
 
               <div>
                 <h3 className="font-bold text-slate-800">
                   Today's Attendance
                 </h3>
 
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
                   Employee attendance summary
                 </p>
               </div>
 
-              <span className="text-sm text-slate-500">
+              <span className="text-xs sm:text-sm text-slate-500">
                 {new Date().toLocaleDateString("en-IN")}
               </span>
 
@@ -233,13 +232,13 @@ function AdminDashboard() {
           </div>
 
           {/* Quick Actions */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 min-w-0">
 
             <h3 className="font-bold text-slate-800 mb-2">
               Quick Actions
             </h3>
 
-            <p className="text-sm text-slate-500 mb-5">
+            <p className="text-xs sm:text-sm text-slate-500 mb-5">
               Manage your organization
             </p>
 
@@ -262,23 +261,23 @@ function AdminDashboard() {
         </div>
 
         {/* Additional Information */}
-        <div className="mt-7 bg-white rounded-2xl border border-slate-200 p-6">
+        <div className="mt-5 sm:mt-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6">
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 
-            <div>
+            <div className="min-w-0">
               <h3 className="font-bold text-slate-800">
                 Attendance Management
               </h3>
 
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 Monitor attendance records and manage exceptions.
               </p>
             </div>
 
             <button
               onClick={() => navigate("/admin/attendance")}
-              className="flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-700 transition shrink-0"
+              className="flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-700 transition shrink-0 self-start sm:self-auto"
             >
               View All
               <ArrowUpRight size={17} />
@@ -299,13 +298,13 @@ function AttendanceBar({ label, value, total, color }) {
   return (
     <div>
 
-      <div className="flex justify-between text-sm mb-2">
+      <div className="flex justify-between text-xs sm:text-sm mb-2 gap-2">
 
         <span className="text-slate-600">
           {label}
         </span>
 
-        <span className="font-semibold text-slate-800">
+        <span className="font-semibold text-slate-800 shrink-0">
           {value} / {total}
         </span>
 
@@ -329,10 +328,10 @@ function QuickAction({ icon: Icon, label, description, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 hover:border-blue-200 transition text-left group"
+      className="w-full flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 hover:border-blue-200 transition text-left group min-w-0"
     >
 
-      <div className="p-2 rounded-lg bg-blue-50 group-hover:bg-blue-100 transition">
+      <div className="p-2 rounded-lg bg-blue-50 group-hover:bg-blue-100 transition shrink-0">
         <Icon size={19} className="text-blue-600" />
       </div>
 
@@ -350,7 +349,7 @@ function QuickAction({ icon: Icon, label, description, onClick }) {
 
       <ArrowUpRight
         size={16}
-        className="text-slate-400 group-hover:text-blue-600 transition"
+        className="text-slate-400 group-hover:text-blue-600 transition shrink-0"
       />
 
     </button>

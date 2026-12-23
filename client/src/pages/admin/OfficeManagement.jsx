@@ -187,80 +187,80 @@ function OfficeManagement() {
   };
 
   // Address autocomplete using Photon API
-useEffect(() => {
-  const address = form.address.replace(/\s+/g, " ").trim();
+  useEffect(() => {
+    const address = form.address.replace(/\s+/g, " ").trim();
 
-  if (address.length < 3 || !showForm) {
-    setSuggestions([]);
-    setSearchingAddress(false);
-    return;
-  }
-
-  if (selectedAddressRef.current === address) {
-    setSuggestions([]);
-    return;
-  }
-
-  const controller = new AbortController();
-
-  const timer = setTimeout(async () => {
-    try {
-      setSearchingAddress(true);
-
-      const params = new URLSearchParams({
-        q: address,
-        limit: "15",
-        lang: "en",
-
-        // Bhopal location bias
-        lat: "23.2504",
-        lon: "77.4653",
-        zoom: "16",
-        location_bias_scale: "0.1",
-
-        // Search settings
-        countrycode: "IN",
-        dedupe: "0",
-      });
-
-      const url = `https://photon.komoot.io/api/?${params.toString()}`;
-
-      console.log("Photon Search URL:", url);
-
-      const response = await fetch(url, {
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Photon API Error: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      console.log("Photon Search Results:", data.features);
-
-      setSuggestions(data.features || []);
-
-      if (!data.features?.length) {
-        console.log("No locations found for:", address);
-      }
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        console.error("Photon Search Failed:", error);
-        setSuggestions([]);
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setSearchingAddress(false);
-      }
+    if (address.length < 3 || !showForm) {
+      setSuggestions([]);
+      setSearchingAddress(false);
+      return;
     }
-  }, 500);
 
-  return () => {
-    clearTimeout(timer);
-    controller.abort();
-  };
-}, [form.address, showForm]);
+    if (selectedAddressRef.current === address) {
+      setSuggestions([]);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      try {
+        setSearchingAddress(true);
+
+        const params = new URLSearchParams({
+          q: address,
+          limit: "15",
+          lang: "en",
+
+          // Bhopal location bias
+          lat: "23.2504",
+          lon: "77.4653",
+          zoom: "16",
+          location_bias_scale: "0.1",
+
+          // Search settings
+          countrycode: "IN",
+          dedupe: "0",
+        });
+
+        const url = `https://photon.komoot.io/api/?${params.toString()}`;
+
+        console.log("Photon Search URL:", url);
+
+        const response = await fetch(url, {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Photon API Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        console.log("Photon Search Results:", data.features);
+
+        setSuggestions(data.features || []);
+
+        if (!data.features?.length) {
+          console.log("No locations found for:", address);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Photon Search Failed:", error);
+          setSuggestions([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchingAddress(false);
+        }
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [form.address, showForm]);
 
   // Select autocomplete result
   const handleAddressSelect = (location) => {
@@ -480,17 +480,17 @@ useEffect(() => {
       ? [Number(form.latitude), Number(form.longitude)]
       : null;
   return (
-    <div className="min-h-screen bg-slate-50 p-5 md:p-8">
-      <div className="mx-auto max-w-7xl">
-        {/* Page Header */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-blue-600">
+    <div className="mobile-page min-h-screen bg-slate-50">
+      <div className="mobile-container mx-auto max-w-7xl">
+        {/* PAGE HEADER */}
+        <div className="mobile-flex mb-6">
+          <div className="min-w-0">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-blue-600 sm:text-sm">
               <Building2 size={17} />
               ORGANIZATION SETTINGS
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Office Locations
             </h1>
 
@@ -502,26 +502,24 @@ useEffect(() => {
           <button
             type="button"
             onClick={openCreateForm}
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+            className="mobile-full-width flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
           >
             <Plus size={18} />
             Add Office
           </button>
         </div>
 
-        {/* Summary Cards */}
-        <div className="mb-6 grid gap-5 sm:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        {/* SUMMARY CARDS */}
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-slate-500">
                   Total Offices
                 </p>
-
                 <h2 className="mt-2 text-3xl font-bold text-slate-900">
                   {offices.length}
                 </h2>
-
                 <p className="mt-1 text-xs text-slate-400">
                   Configured locations
                 </p>
@@ -533,17 +531,15 @@ useEffect(() => {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-slate-500">
                   Active Offices
                 </p>
-
                 <h2 className="mt-2 text-3xl font-bold text-emerald-600">
                   {offices.filter((office) => office.isActive).length}
                 </h2>
-
                 <p className="mt-1 text-xs text-slate-400">
                   Available for attendance
                 </p>
@@ -556,9 +552,9 @@ useEffect(() => {
           </div>
         </div>
 
-        {/* Search */}
-        <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="relative max-w-lg">
+        {/* SEARCH */}
+        <div className="mobile-card mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="relative w-full max-w-lg">
             <Search
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -573,22 +569,21 @@ useEffect(() => {
           </div>
         </div>
 
-        {/* Office List */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-6 py-5">
+        {/* OFFICE LIST */}
+        <div className="mobile-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 px-4 py-5 sm:px-6">
             <h3 className="font-bold text-slate-900">All Office Locations</h3>
-
             <p className="mt-1 text-xs text-slate-500">
               Office locations configured for your organization
             </p>
           </div>
 
           {loading ? (
-            <div className="p-12 text-center text-sm text-slate-500">
+            <div className="p-10 text-center text-sm text-slate-500">
               Loading offices...
             </div>
           ) : offices.length === 0 ? (
-            <div className="p-12 text-center">
+            <div className="p-8 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
                 <Building2 size={27} />
               </div>
@@ -615,19 +610,19 @@ useEffect(() => {
               {offices.map((office) => (
                 <div
                   key={office._id}
-                  className="flex flex-wrap items-center justify-between gap-5 p-6 transition hover:bg-slate-50/70"
+                  className="mobile-flex mobile-stack gap-4 p-4 transition hover:bg-slate-50/70 sm:p-6"
                 >
-                  <div className="flex min-w-0 items-start gap-4">
-                    <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="shrink-0 rounded-xl bg-blue-50 p-3 text-blue-600">
                       <MapPin size={22} />
                     </div>
 
-                    <div className="min-w-0">
-                      <h4 className="font-semibold text-slate-900">
+                    <div className="mobile-card min-w-0">
+                      <h4 className="break-words font-semibold text-slate-900">
                         {office.name}
                       </h4>
 
-                      <p className="mt-1 max-w-2xl text-sm text-slate-500">
+                      <p className="mt-1 break-words text-sm text-slate-500">
                         {office.address || "No address added"}
                       </p>
 
@@ -649,11 +644,12 @@ useEffect(() => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  {/* OFFICE ACTIONS */}
+                  <div className="flex w-full items-center gap-2 sm:w-auto">
                     <button
                       type="button"
                       onClick={() => openEditForm(office)}
-                      className="rounded-xl border border-slate-200 p-2.5 text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                      className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
                       title="Edit office"
                     >
                       <Pencil size={17} />
@@ -662,7 +658,7 @@ useEffect(() => {
                     <button
                       type="button"
                       onClick={() => handleStatus(office)}
-                      className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+                      className="mobile-full-width rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
                     >
                       {office.isActive ? "Deactivate" : "Activate"}
                     </button>
@@ -670,7 +666,7 @@ useEffect(() => {
                     <button
                       type="button"
                       onClick={() => handleDelete(office)}
-                      className="rounded-xl border border-red-100 p-2.5 text-red-500 transition hover:bg-red-50"
+                      className="rounded-xl border border-red-100 p-2.5 text-red-500 hover:bg-red-50"
                       title="Delete office"
                     >
                       <Trash2 size={17} />
@@ -683,23 +679,23 @@ useEffect(() => {
         </div>
       </div>
 
-      {/* Create / Edit Modal */}
+      {/* CREATE / EDIT MODAL */}
       {showForm && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm md:p-6">
-          <div className="max-h-[95vh] w-full max-w-6xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between bg-gradient-to-r from-slate-950 to-blue-950 px-6 py-6 md:px-8">
-              <div>
+        <div className="fixed inset-0 z-[1000] flex items-start justify-center overflow-y-auto bg-slate-950/70 p-2 backdrop-blur-sm sm:items-center sm:p-5">
+          <div className="my-auto max-h-[calc(100dvh-16px)] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white shadow-2xl sm:max-h-[95vh] sm:rounded-3xl">
+            {/* MODAL HEADER */}
+            <div className="mobile-flex gap-3 bg-gradient-to-r from-slate-950 to-blue-950 px-4 py-5 sm:px-6 sm:py-6 md:px-8">
+              <div className="min-w-0">
                 <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-300">
                   <Building2 size={15} />
                   Office Configuration
                 </div>
 
-                <h2 className="text-2xl font-bold text-white">
+                <h2 className="text-xl font-bold text-white sm:text-2xl">
                   {editingId ? "Edit Office Location" : "Create New Office"}
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-300">
+                <p className="mt-2 text-xs text-slate-300 sm:text-sm">
                   Configure office details and attendance geofence.
                 </p>
               </div>
@@ -708,29 +704,32 @@ useEffect(() => {
                 type="button"
                 onClick={closeForm}
                 disabled={saving}
-                className="rounded-xl bg-white/10 p-2.5 text-white transition hover:bg-white/20 disabled:opacity-50"
+                className="shrink-0 rounded-xl bg-white/10 p-2.5 text-white hover:bg-white/20 disabled:opacity-50"
               >
                 <X size={21} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="bg-slate-50 p-6 md:p-8">
-              <div className="grid gap-6 lg:grid-cols-2">
-                {/* Office Details */}
-                <div className="space-y-5">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <form
+              onSubmit={handleSubmit}
+              className="bg-slate-50 p-3 sm:p-5 md:p-8"
+            >
+              {/* FORM GRID */}
+              <div className="mobile-form-grid">
+                {/* OFFICE DETAILS */}
+                <div className="min-w-0 space-y-4">
+                  {/* BASIC INFORMATION */}
+                  <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                     <div className="mb-5">
                       <h3 className="font-bold text-slate-900">
                         Basic Information
                       </h3>
-
                       <p className="mt-1 text-xs text-slate-500">
                         Enter the name and address of this office.
                       </p>
                     </div>
 
                     <div className="space-y-4">
-                      {/* Office Name */}
                       <div>
                         <label className="text-sm font-semibold text-slate-700">
                           Office Name *
@@ -742,11 +741,11 @@ useEffect(() => {
                           onChange={handleChange}
                           required
                           placeholder="e.g. Head Office"
-                          className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                          className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                         />
                       </div>
 
-                      {/* Address Autocomplete */}
+                      {/* ADDRESS */}
                       <div className="relative">
                         <label className="text-sm font-semibold text-slate-700">
                           Office Address *
@@ -765,7 +764,7 @@ useEffect(() => {
                             rows={3}
                             required
                             placeholder="Start typing your office address..."
-                            className="w-full resize-none rounded-xl border border-slate-200 py-3 pl-10 pr-10 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                            className="w-full resize-none rounded-xl border border-slate-200 py-3 pl-10 pr-10 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                           />
 
                           {searchingAddress && (
@@ -776,12 +775,11 @@ useEffect(() => {
                           )}
                         </div>
 
-                        {/* Suggestions */}
+                        {/* AUTOCOMPLETE */}
                         {suggestions.length > 0 && (
-                          <div className="absolute left-0 right-0 top-full z-[1100] mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+                          <div className="absolute left-0 right-0 top-full z-[1100] mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl sm:max-h-72">
                             {suggestions.map((location, index) => {
                               const properties = location.properties || {};
-
                               const fullAddress = getFullAddress(properties);
 
                               return (
@@ -789,7 +787,7 @@ useEffect(() => {
                                   key={`${location.geometry?.coordinates?.join(",")}-${index}`}
                                   type="button"
                                   onClick={() => handleAddressSelect(location)}
-                                  className="flex w-full items-start gap-3 border-b border-slate-100 p-4 text-left transition last:border-0 hover:bg-blue-50"
+                                  className="flex w-full items-start gap-3 border-b border-slate-100 p-3 text-left hover:bg-blue-50 sm:p-4"
                                 >
                                   <MapPin
                                     size={19}
@@ -797,13 +795,13 @@ useEffect(() => {
                                   />
 
                                   <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-slate-800">
+                                    <p className="break-words text-sm font-semibold text-slate-800">
                                       {properties.name ||
                                         properties.street ||
                                         "Location"}
                                     </p>
 
-                                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                                    <p className="mt-1 break-words text-xs leading-5 text-slate-500">
                                       {fullAddress}
                                     </p>
 
@@ -827,13 +825,12 @@ useEffect(() => {
                     </div>
                   </div>
 
-                  {/* Geofence Settings */}
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  {/* GEOFENCE */}
+                  <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                     <div className="mb-5">
                       <h3 className="font-bold text-slate-900">
                         Geofence Settings
                       </h3>
-
                       <p className="mt-1 text-xs text-slate-500">
                         Define the allowed attendance marking area.
                       </p>
@@ -852,7 +849,7 @@ useEffect(() => {
                         value={form.radius}
                         onChange={handleChange}
                         required
-                        className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                        className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                       />
 
                       <p className="mt-2 text-xs text-slate-400">
@@ -860,19 +857,18 @@ useEffect(() => {
                       </p>
                     </div>
 
-                    {/* Coordinates */}
-                    <div className="mt-4 grid grid-cols-2 gap-3">
+                    {/* COORDINATES */}
+                    <div className="mobile-form-grid mt-4">
                       <div>
                         <label className="text-xs font-semibold text-slate-600">
                           Latitude
                         </label>
-
                         <input
                           value={form.latitude}
                           readOnly
                           required
                           placeholder="Not selected"
-                          className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-600"
+                          className="mt-2 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-600"
                         />
                       </div>
 
@@ -880,13 +876,12 @@ useEffect(() => {
                         <label className="text-xs font-semibold text-slate-600">
                           Longitude
                         </label>
-
                         <input
                           value={form.longitude}
                           readOnly
                           required
                           placeholder="Not selected"
-                          className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-600"
+                          className="mt-2 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-600"
                         />
                       </div>
                     </div>
@@ -899,14 +894,13 @@ useEffect(() => {
                   </div>
                 </div>
 
-                {/* Map */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <div>
+                {/* MAP */}
+                <div className="mobile-card min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
+                  <div className="mobile-flex mb-4 gap-3">
+                    <div className="min-w-0">
                       <h3 className="font-bold text-slate-900">
                         Pin Office Location
                       </h3>
-
                       <p className="mt-1 text-xs text-slate-500">
                         Select an address or click directly on the map.
                       </p>
@@ -917,7 +911,7 @@ useEffect(() => {
                     </span>
                   </div>
 
-                  <div className="h-[420px] overflow-hidden rounded-2xl border border-slate-200">
+                  <div className="h-[280px] overflow-hidden rounded-2xl border border-slate-200 sm:h-[360px] lg:h-[420px]">
                     <MapContainer
                       center={selectedPosition || defaultCenter}
                       zoom={selectedPosition ? 18 : 12}
@@ -966,20 +960,20 @@ useEffect(() => {
                     </MapContainer>
                   </div>
 
-                  {/* Selected Coordinates */}
-                  <div className="mt-4 flex items-start gap-3 rounded-xl bg-slate-50 p-3">
-                    <div className="rounded-lg bg-white p-2 text-blue-600 shadow-sm">
+                  {/* SELECTED COORDINATES */}
+                  <div className="mt-4 flex min-w-0 items-start gap-3 rounded-xl bg-slate-50 p-3">
+                    <div className="shrink-0 rounded-lg bg-white p-2 text-blue-600 shadow-sm">
                       <LocateFixed size={17} />
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-700">
                         {selectedPosition
                           ? "Office coordinates selected"
                           : "Waiting for location"}
                       </p>
 
-                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                      <p className="mt-1 break-all text-xs leading-5 text-slate-500">
                         {selectedPosition
                           ? `${form.latitude}, ${form.longitude}`
                           : "Search an address above or click on the map to set the office coordinates."}
@@ -989,13 +983,13 @@ useEffect(() => {
                 </div>
               </div>
 
-              {/* Form Actions */}
-              <div className="mt-7 flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-6">
+              {/* FORM ACTIONS */}
+              <div className="mobile-flex mobile-stack mt-6 gap-3 border-t border-slate-200 pt-5">
                 <button
                   type="button"
                   onClick={closeForm}
                   disabled={saving}
-                  className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                  className="mobile-full-width rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -1003,7 +997,7 @@ useEffect(() => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mobile-full-width flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? (
                     <LoaderCircle size={17} className="animate-spin" />

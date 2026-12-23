@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Users,
@@ -32,8 +31,8 @@ import {
   updateManagerStatusService,
   deleteManagerService,
 } from "../../services/manager.service";
-import ConfirmDialog from "../../components/common/ConfirmDialogue";
 
+import ConfirmDialog from "../../components/common/ConfirmDialogue";
 
 function Managers() {
   const {
@@ -232,6 +231,8 @@ function Managers() {
 
   // CLOSE VIEW / EDIT MODAL
   const closeModal = () => {
+    if (actionLoading) return;
+
     setModalType("");
     setSelectedManager(null);
     setActionError("");
@@ -277,7 +278,9 @@ function Managers() {
       key: "department",
       label: "Department",
       render: (value) =>
-        typeof value === "object" ? value?.name || "—" : value || "—",
+        typeof value === "object"
+          ? value?.name || "—"
+          : value || "—",
     },
     {
       key: "employeeCode",
@@ -298,7 +301,8 @@ function Managers() {
       key: "actions",
       label: "Actions",
       render: (_, manager) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 whitespace-nowrap">
+
           {/* VIEW */}
           <button
             type="button"
@@ -340,6 +344,7 @@ function Managers() {
           >
             <Trash2 size={17} />
           </button>
+
         </div>
       ),
     },
@@ -354,7 +359,7 @@ function Managers() {
           type="button"
           onClick={handleRefresh}
           disabled={managerLoading}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           <RefreshCw
             size={17}
@@ -364,27 +369,32 @@ function Managers() {
         </button>
       }
     >
+
       {/* STAT CARDS */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+
         <Stat
           title="Total Managers"
           value={managerPagination.total}
-          icon={<Users />}
+          icon={<Users size={20} />}
         />
 
         <Stat
           title="Active Managers"
           value={activeManagers}
+          icon={<UserRound size={20} />}
         />
 
         <Stat
           title="Inactive Managers"
           value={inactiveManagers}
+          icon={<UserXIcon />}
         />
+
       </div>
 
       {/* SEARCH */}
-      <div className="mb-5">
+      <div className="mb-5 w-full min-w-0">
         <SearchInput
           value={search}
           onChange={handleSearch}
@@ -415,28 +425,32 @@ function Managers() {
           Loading managers...
         </div>
       ) : (
-        <DataTable columns={columns} rows={rows} />
+        <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
+          <DataTable columns={columns} rows={rows} />
+        </div>
       )}
 
       {/* PAGINATION */}
-      <div className="mt-5 flex items-center justify-between">
-        <p className="text-sm text-slate-500">
+      <div className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row">
+
+        <p className="text-xs sm:text-sm text-slate-500">
           Total managers: {managerPagination.total}
         </p>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+
           <button
             type="button"
             disabled={currentPage <= 1 || managerLoading}
             onClick={() =>
               setCurrentPage((prev) => prev - 1)
             }
-            className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-40"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm disabled:opacity-40"
           >
             Previous
           </button>
 
-          <span className="text-sm text-slate-600">
+          <span className="whitespace-nowrap text-xs sm:text-sm text-slate-600">
             {managerPagination.page || currentPage} /{" "}
             {Math.max(1, managerPagination.totalPages || 1)}
           </span>
@@ -451,35 +465,41 @@ function Managers() {
             onClick={() =>
               setCurrentPage((prev) => prev + 1)
             }
-            className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-40"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm disabled:opacity-40"
           >
             Next
           </button>
+
         </div>
       </div>
 
       {/* VIEW / EDIT MODAL */}
       {modalType && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-4 backdrop-blur-sm"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !actionLoading) {
+            if (
+              e.target === e.currentTarget &&
+              !actionLoading
+            ) {
               closeModal();
             }
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+
+          <div className="my-auto max-h-[calc(100dvh-24px)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
 
             {/* MODAL HEADER */}
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white p-5">
-              <div>
-                <h2 className="text-xl font-bold text-slate-800">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:p-5">
+
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-800">
                   {modalType === "view"
                     ? "Manager Details"
                     : "Edit Manager"}
                 </h2>
 
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-xs sm:text-sm text-slate-500">
                   {modalType === "view"
                     ? "Complete manager profile information"
                     : "Update manager information"}
@@ -490,13 +510,14 @@ function Managers() {
                 type="button"
                 onClick={closeModal}
                 disabled={actionLoading}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
+                className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 <X size={20} />
               </button>
+
             </div>
 
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
 
               {/* MODAL ERROR */}
               {actionError && (
@@ -508,6 +529,7 @@ function Managers() {
               {/* VIEW MANAGER */}
               {modalType === "view" && (
                 actionLoading && !selectedManager ? (
+
                   <div className="flex flex-col items-center justify-center py-16">
                     <RefreshCw
                       className="mb-3 animate-spin text-blue-600"
@@ -518,25 +540,29 @@ function Managers() {
                       Loading manager details...
                     </p>
                   </div>
+
                 ) : selectedManager ? (
+
                   <div className="space-y-6">
 
                     {/* PROFILE HEADER */}
-                    <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center">
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-                        <UserRound size={32} />
+                    <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 sm:flex-row sm:items-center">
+
+                      <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
+                        <UserRound size={30} />
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-xl font-bold text-slate-800">
+                        <h3 className="text-lg sm:text-xl font-bold text-slate-800 break-words">
                           {selectedManager.name || "Manager"}
                         </h3>
 
-                        <p className="mt-1 break-all text-sm text-slate-500">
+                        <p className="mt-1 break-all text-xs sm:text-sm text-slate-500">
                           {selectedManager.email || "No email available"}
                         </p>
 
                         <div className="mt-3 flex flex-wrap items-center gap-2">
+
                           <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
                             {selectedManager.role || "Manager"}
                           </span>
@@ -548,12 +574,15 @@ function Managers() {
                                 : "Inactive"
                             }
                           />
+
                         </div>
                       </div>
+
                     </div>
 
                     {/* EMPLOYMENT INFORMATION */}
                     <div>
+
                       <div className="mb-4 flex items-center gap-2">
                         <BriefcaseBusiness
                           size={18}
@@ -566,6 +595,7 @@ function Managers() {
                       </div>
 
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
                         <Detail
                           label="Employee Code"
                           value={selectedManager.employeeCode}
@@ -593,11 +623,13 @@ function Managers() {
                           value={selectedManager.role}
                           icon={<ShieldCheck size={17} />}
                         />
+
                       </div>
                     </div>
 
                     {/* CONTACT INFORMATION */}
                     <div>
+
                       <div className="mb-4 flex items-center gap-2">
                         <Phone
                           size={18}
@@ -610,6 +642,7 @@ function Managers() {
                       </div>
 
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
                         <Detail
                           label="Email Address"
                           value={selectedManager.email}
@@ -621,25 +654,32 @@ function Managers() {
                           value={selectedManager.phone}
                           icon={<Phone size={17} />}
                         />
+
                       </div>
                     </div>
 
                     {/* FOOTER */}
                     <div className="flex justify-end border-t border-slate-200 pt-4">
+
                       <button
                         type="button"
                         onClick={() => handleEdit(selectedManager)}
-                        className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                        className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
                       >
                         <Pencil size={16} />
                         Edit Manager
                       </button>
+
                     </div>
+
                   </div>
+
                 ) : (
+
                   <p className="py-8 text-center text-slate-500">
                     Manager details not found.
                   </p>
+
                 )
               )}
 
@@ -649,48 +689,54 @@ function Managers() {
                   onSubmit={handleUpdate}
                   className="space-y-4"
                 >
-                  <FormField
-                    label="Name"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    required
-                  />
 
-                  <FormField
-                    label="Employee Code"
-                    name="employeeCode"
-                    value={formData.employeeCode}
-                    onChange={handleInputChange}
-                  />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                  <FormField
-                    label="Department"
-                    name="department"
-                    value={formData.department}
-                    onChange={handleInputChange}
-                  />
+                    <FormField
+                      label="Name"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleInputChange}
+                      required
+                    />
 
-                  <FormField
-                    label="Designation"
-                    name="designation"
-                    value={formData.designation}
-                    onChange={handleInputChange}
-                  />
+                    <FormField
+                      label="Employee Code"
+                      name="employeeCode"
+                      value={formData.employeeCode}
+                      onChange={handleInputChange}
+                    />
 
-                  <FormField
-                    label="Phone"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleInputChange}
-                  />
+                    <FormField
+                      label="Department"
+                      name="department"
+                      value={formData.department}
+                      onChange={handleInputChange}
+                    />
 
-                  <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
+                    <FormField
+                      label="Designation"
+                      name="designation"
+                      value={formData.designation}
+                      onChange={handleInputChange}
+                    />
+
+                    <FormField
+                      label="Phone"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                    />
+
+                  </div>
+
+                  <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+
                     <button
                       type="button"
                       onClick={closeModal}
                       disabled={actionLoading}
-                      className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                      className="w-full sm:w-auto rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                     >
                       Cancel
                     </button>
@@ -698,7 +744,7 @@ function Managers() {
                     <button
                       type="submit"
                       disabled={actionLoading}
-                      className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                      className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                     >
                       <Save size={16} />
 
@@ -706,9 +752,12 @@ function Managers() {
                         ? "Saving..."
                         : "Save Changes"}
                     </button>
+
                   </div>
+
                 </form>
               )}
+
             </div>
           </div>
         </div>
@@ -767,6 +816,7 @@ function Managers() {
             : Power
         }
       />
+
     </AdminPageShell>
   );
 }
@@ -774,20 +824,24 @@ function Managers() {
 // STAT CARD
 function Stat({ title, value, icon }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5">
-      <div className="flex justify-between text-sm text-slate-500">
-        {title}
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+
+      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+
+        <span>{title}</span>
 
         {icon && (
-          <span className="text-blue-600">
+          <span className="shrink-0 text-blue-600">
             {icon}
           </span>
         )}
+
       </div>
 
-      <p className="mt-3 text-2xl font-bold text-slate-800">
+      <p className="mt-3 text-xl sm:text-2xl font-bold text-slate-800">
         {value}
       </p>
+
     </div>
   );
 }
@@ -795,8 +849,9 @@ function Stat({ title, value, icon }) {
 // DETAIL CARD
 function Detail({ label, value, icon }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:bg-slate-50">
-      <div className="rounded-lg bg-blue-50 p-2 text-blue-600">
+    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 transition hover:border-blue-200 hover:bg-slate-50">
+
+      <div className="shrink-0 rounded-lg bg-blue-50 p-2 text-blue-600">
         {icon}
       </div>
 
@@ -809,6 +864,7 @@ function Detail({ label, value, icon }) {
           {value || "Not provided"}
         </p>
       </div>
+
     </div>
   );
 }
@@ -822,7 +878,7 @@ function FormField({
   required = false,
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className="mb-1.5 block text-sm font-semibold text-slate-700">
         {label}
       </label>
@@ -837,6 +893,11 @@ function FormField({
       />
     </div>
   );
+}
+
+// INACTIVE MANAGER ICON
+function UserXIcon() {
+  return <Users size={20} className="opacity-50" />;
 }
 
 export default Managers;

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Users,
@@ -11,9 +10,10 @@ import {
   TrendingUp,
   MapPin,
 } from "lucide-react";
-import AdminPageShell, { SearchInput, StatusBadge } from "../layout/AdminPageShell";
-
-
+import AdminPageShell, {
+  SearchInput,
+  StatusBadge,
+} from "../layout/AdminPageShell";
 
 // Demo employee report data
 const reportData = [
@@ -84,7 +84,6 @@ function Reports() {
       .includes(search.toLowerCase())
   );
 
-  // Individual employee report
   if (selectedEmployee) {
     return (
       <EmployeeReport
@@ -99,139 +98,123 @@ function Reports() {
       title="Reports"
       description="Review employee attendance and organization reports."
     >
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-7">
-        <Stat
-          title="Total Employees"
-          value={120}
-          icon={<Users />}
-        />
-
-        <Stat
-          title="Working Days"
-          value={23}
-          icon={<CalendarCheck />}
-        />
-
-        <Stat
-          title="Report Type"
-          value="Monthly"
-          icon={<FileText />}
-        />
-      </div>
-
-      {/* Employee Report List */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5">
-
-        <div className="flex flex-wrap justify-between items-center gap-4 mb-5">
-          <div>
-            <h3 className="font-bold text-slate-800">
-              Employee Attendance Report
-            </h3>
-
-            <p className="text-xs text-slate-500 mt-1">
-              Click any employee to view their detailed report.
-            </p>
-          </div>
-
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Search employees..."
+      <div className="mobile-page mobile-container space-y-6">
+        {/* Summary Cards */}
+        <div className="mobile-grid">
+          <Stat
+            title="Total Employees"
+            value={120}
+            icon={<Users size={20} />}
+          />
+          <Stat
+            title="Working Days"
+            value={23}
+            icon={<CalendarCheck size={20} />}
+          />
+          <Stat
+            title="Report Type"
+            value="Monthly"
+            icon={<FileText size={20} />}
           />
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
+        {/* Employee Report List */}
+        <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="mobile-flex mb-5">
+            <div className="min-w-0">
+              <h3 className="font-bold text-slate-800">
+                Employee Attendance Report
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Click any employee to view their detailed report.
+              </p>
+            </div>
 
-            <thead className="bg-slate-50 text-slate-500">
-              <tr>
-                <th className="px-5 py-4">Employee</th>
-                <th className="px-5 py-4">Department</th>
-                <th className="px-5 py-4">Present</th>
-                <th className="px-5 py-4">Absent</th>
-                <th className="px-5 py-4">Attendance</th>
-                <th className="px-5 py-4">Status</th>
-              </tr>
-            </thead>
+            <div className="w-full sm:w-auto">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Search employees..."
+              />
+            </div>
+          </div>
 
-            <tbody className="divide-y divide-slate-100">
-
-              {filtered.map((employee) => {
-                const percentage = employee.workingDays
-                  ? Math.round(
-                      (employee.present / employee.workingDays) * 100
-                    )
-                  : 0;
-
-                return (
-                  <tr
-                    key={employee.id}
-                    onClick={() => setSelectedEmployee(employee)}
-                    className="cursor-pointer hover:bg-blue-50 transition"
-                  >
-
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-
-                        <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-                          {employee.name.charAt(0)}
-                        </div>
-
-                        <div>
-                          <p className="font-semibold text-slate-800">
-                            {employee.name}
-                          </p>
-
-                          <p className="text-xs text-slate-400">
-                            {employee.employeeCode}
-                          </p>
-                        </div>
-
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-600">
-                      {employee.department}
-                    </td>
-
-                    <td className="px-5 py-4 font-semibold text-green-600">
-                      {employee.present}
-                    </td>
-
-                    <td className="px-5 py-4 font-semibold text-red-500">
-                      {employee.absent}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span className="font-semibold text-slate-700">
-                        {percentage}%
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <StatusBadge status={employee.attendance} />
-                    </td>
-
-                  </tr>
-                );
-              })}
-
-              {filtered.length === 0 && (
+          <div className="mobile-table-wrapper">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="bg-slate-50 text-slate-500">
                 <tr>
-                  <td
-                    colSpan="6"
-                    className="py-10 text-center text-slate-500"
-                  >
-                    No employees found.
-                  </td>
+                  <th className="px-5 py-4">Employee</th>
+                  <th className="px-5 py-4">Department</th>
+                  <th className="px-5 py-4">Present</th>
+                  <th className="px-5 py-4">Absent</th>
+                  <th className="px-5 py-4">Attendance</th>
+                  <th className="px-5 py-4">Status</th>
                 </tr>
-              )}
+              </thead>
 
-            </tbody>
-          </table>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((employee) => {
+                  const percentage = employee.workingDays
+                    ? Math.round(
+                        (employee.present / employee.workingDays) * 100
+                      )
+                    : 0;
+
+                  return (
+                    <tr
+                      key={employee.id}
+                      onClick={() => setSelectedEmployee(employee)}
+                      className="cursor-pointer transition hover:bg-blue-50"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700">
+                            {employee.name.charAt(0)}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-slate-800">
+                              {employee.name}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {employee.employeeCode}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-4 text-slate-600">
+                        {employee.department}
+                      </td>
+                      <td className="px-5 py-4 font-semibold text-green-600">
+                        {employee.present}
+                      </td>
+                      <td className="px-5 py-4 font-semibold text-red-500">
+                        {employee.absent}
+                      </td>
+                      <td className="px-5 py-4 font-semibold text-slate-700">
+                        {percentage}%
+                      </td>
+                      <td className="px-5 py-4">
+                        <StatusBadge status={employee.attendance} />
+                      </td>
+                    </tr>
+                  );
+                })}
+
+                {filtered.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan="6"
+                      className="py-10 text-center text-slate-500"
+                    >
+                      No employees found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-
       </div>
     </AdminPageShell>
   );
@@ -258,177 +241,149 @@ function EmployeeReport({ employee, onBack }) {
       action={
         <button
           onClick={onBack}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className="mobile-full-width flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <ArrowLeft size={17} />
           Back to Reports
         </button>
       }
     >
+      <div className="mobile-page mobile-container space-y-6">
+        {/* Employee Profile */}
+        <div className="mobile-card mb-7 rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mobile-flex">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-2xl font-bold text-blue-700">
+                {employee.name.charAt(0)}
+              </div>
 
-      {/* Employee Profile */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-7">
-
-        <div className="flex flex-wrap items-center gap-4">
-
-          <div className="w-16 h-16 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-2xl font-bold">
-            {employee.name.charAt(0)}
+              <div className="min-w-0">
+                <h2 className="break-words text-xl font-bold text-slate-800">
+                  {employee.name}
+                </h2>
+                <p className="mt-1 break-words text-sm text-slate-500">
+                  {employee.employeeCode} · {employee.designation}
+                </p>
+                <p className="break-all text-sm text-slate-500">
+                  {employee.email}
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div>
-            <h2 className="text-xl font-bold text-slate-800">
-              {employee.name}
-            </h2>
-
-            <p className="text-sm text-slate-500 mt-1">
-              {employee.employeeCode} · {employee.designation}
-            </p>
-
-            <p className="text-sm text-slate-500">
-              {employee.email}
-            </p>
+          <div className="mobile-form-grid mt-6 border-t border-slate-100 pt-5">
+            <div>
+              <p className="text-xs text-slate-400">Department</p>
+              <p className="mt-1 font-semibold text-slate-700">
+                {employee.department}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400">Attendance Period</p>
+              <p className="mt-1 font-semibold text-slate-700">
+                Monthly Report
+              </p>
+            </div>
           </div>
-
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 pt-5 border-t border-slate-100">
-
-          <div>
-            <p className="text-xs text-slate-400">Department</p>
-            <p className="font-semibold text-slate-700 mt-1">
-              {employee.department}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs text-slate-400">Attendance Period</p>
-            <p className="font-semibold text-slate-700 mt-1">
-              Monthly Report
-            </p>
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* Employee Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-7">
-
-        <Stat
-          title="Present Days"
-          value={employee.present}
-          icon={<UserCheck />}
-          color="green"
-        />
-
-        <Stat
-          title="Absent Days"
-          value={employee.absent}
-          icon={<UserX />}
-          color="red"
-        />
-
-        <Stat
-          title="Late Arrivals"
-          value={employee.late}
-          icon={<Clock3 />}
-          color="orange"
-        />
-
-        <Stat
-          title="Attendance Rate"
-          value={`${percentage}%`}
-          icon={<TrendingUp />}
-          color="blue"
-        />
-
-      </div>
-
-      {/* Attendance Progress */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-7">
-
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="font-bold text-slate-800">
-            Attendance Performance
-          </h3>
-
-          <span className="font-bold text-blue-600">
-            {percentage}%
-          </span>
-        </div>
-
-        <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
-          <div
-            className="h-full bg-blue-600 rounded-full transition-all"
-            style={{ width: `${percentage}%` }}
+        {/* Employee Stats */}
+        <div className="mobile-grid">
+          <Stat
+            title="Present Days"
+            value={employee.present}
+            icon={<UserCheck size={20} />}
+            color="green"
+          />
+          <Stat
+            title="Absent Days"
+            value={employee.absent}
+            icon={<UserX size={20} />}
+            color="red"
+          />
+          <Stat
+            title="Late Arrivals"
+            value={employee.late}
+            icon={<Clock3 size={20} />}
+            color="orange"
+          />
+          <Stat
+            title="Attendance Rate"
+            value={`${percentage}%`}
+            icon={<TrendingUp size={20} />}
+            color="blue"
           />
         </div>
 
-        <div className="flex justify-between text-xs text-slate-500 mt-3">
-          <span>Present: {employee.present} days</span>
-          <span>Total working days: {employee.workingDays}</span>
+        {/* Attendance Progress */}
+        <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mobile-flex mb-4">
+            <h3 className="font-bold text-slate-800">
+              Attendance Performance
+            </h3>
+            <span className="font-bold text-blue-600">
+              {percentage}%
+            </span>
+          </div>
+
+          <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-blue-600 transition-all"
+              style={{ width: `${percentage}%` }}
+            />
+          </div>
+
+          <div className="mobile-flex mt-3 text-xs text-slate-500">
+            <span>Present: {employee.present} days</span>
+            <span>Total working days: {employee.workingDays}</span>
+          </div>
         </div>
 
-      </div>
+        {/* Daily Attendance History */}
+        <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-5">
+          <h3 className="mb-5 font-bold text-slate-800">
+            Daily Attendance History
+          </h3>
 
-      {/* Daily Attendance History */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5">
-
-        <h3 className="font-bold text-slate-800 mb-5">
-          Daily Attendance History
-        </h3>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-
-            <thead className="bg-slate-50 text-slate-500">
-              <tr>
-                {columns.map((column) => (
-                  <th key={column} className="px-5 py-4 whitespace-nowrap">
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-slate-100">
-
-              {employee.dailyRecords.map((record, index) => (
-                <tr key={index} className="hover:bg-slate-50">
-
-                  <td className="px-5 py-4 font-medium text-slate-700">
-                    {record.date}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    {record.checkIn}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    {record.checkOut}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span className="flex items-center gap-2">
-                      {record.mode !== "-" && <MapPin size={15} />}
-                      {record.mode}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <StatusBadge status={record.status} />
-                  </td>
-
+          <div className="mobile-table-wrapper">
+            <table className="w-full min-w-[600px] text-left text-sm">
+              <thead className="bg-slate-50 text-slate-500">
+                <tr>
+                  {columns.map((column) => (
+                    <th
+                      key={column}
+                      className="whitespace-nowrap px-5 py-4"
+                    >
+                      {column}
+                    </th>
+                  ))}
                 </tr>
-              ))}
+              </thead>
 
-            </tbody>
-
-          </table>
+              <tbody className="divide-y divide-slate-100">
+                {employee.dailyRecords.map((record, index) => (
+                  <tr key={index} className="hover:bg-slate-50">
+                    <td className="whitespace-nowrap px-5 py-4 font-medium text-slate-700">
+                      {record.date}
+                    </td>
+                    <td className="px-5 py-4">{record.checkIn}</td>
+                    <td className="px-5 py-4">{record.checkOut}</td>
+                    <td className="px-5 py-4">
+                      <span className="flex items-center gap-2">
+                        {record.mode !== "-" && <MapPin size={15} />}
+                        {record.mode}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <StatusBadge status={record.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-
       </div>
-
     </AdminPageShell>
   );
 }
@@ -442,24 +397,17 @@ function Stat({ title, value, icon, color = "blue" }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5">
-
-      <div className="flex justify-between items-center">
-
-        <p className="text-sm text-slate-500">
-          {title}
-        </p>
-
-        <div className={`p-3 rounded-xl ${styles[color]}`}>
+    <div className="mobile-card rounded-2xl border border-slate-200 bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-slate-500">{title}</p>
+        <div className={`shrink-0 rounded-xl p-3 ${styles[color]}`}>
           {icon}
         </div>
-
       </div>
 
-      <h3 className="text-2xl font-bold text-slate-800 mt-5">
+      <h3 className="mt-5 break-words text-2xl font-bold text-slate-800">
         {value}
       </h3>
-
     </div>
   );
 }

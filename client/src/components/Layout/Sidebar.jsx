@@ -10,11 +10,14 @@ import {
   UserCheck,
   FileText,
   AlertTriangle,
+  Menu,
+  X,
 } from "lucide-react";
 
 import {
   NavLink,
   useNavigate,
+  useLocation,
 } from "react-router-dom";
 
 import { useEffect, useState } from "react";
@@ -27,14 +30,11 @@ const sidebarMenus = {
     { label: "Managers", path: "/admin/managers", icon: UserCheck },
     { label: "Departments", path: "/admin/departments", icon: Building2 },
     { label: "Attendance", path: "/admin/attendance", icon: ClipboardCheck },
-
-    // Attendance Exceptions
     {
       label: "Attendance Exceptions",
       path: "/admin/attendance/exceptions",
       icon: AlertTriangle,
     },
-
     { label: "Office Locations", path: "/admin/offices", icon: MapPin },
     { label: "Reports", path: "/admin/reports", icon: CalendarDays },
     { label: "Company Policy", path: "/admin/company-policy", icon: Settings },
@@ -62,6 +62,9 @@ const roleTitles = {
 
 function Sidebar({ role }) {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const [user, setUser] = useState(() => {
     return JSON.parse(localStorage.getItem("user") || "null");
@@ -70,6 +73,7 @@ function Sidebar({ role }) {
   const currentRole = role || user?.role;
   const menuItems = sidebarMenus[currentRole] || [];
 
+  // Refresh user details after profile update
   useEffect(() => {
     const refreshUser = () => {
       setUser(
@@ -84,27 +88,56 @@ function Sidebar({ role }) {
     };
   }, []);
 
+  // Close mobile sidebar after navigation
+  useEffect(() => {
+    setIsMobileOpen(false);
+  }, [location.pathname]);
+
+  // Prevent background scrolling when mobile sidebar is open
+  useEffect(() => {
+    document.body.style.overflow = isMobileOpen ? "hidden" : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMobileOpen]);
+
   const handleLogout = async () => {
-    await logoutService();
-    navigate("/login", { replace: true });
+    try {
+      await logoutService();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   };
 
   const handleProfileClick = () => {
+    setIsMobileOpen(false);
     navigate(`/${currentRole}/profile`);
   };
 
-  return (
-    <aside className="hidden md:flex flex-col fixed inset-y-0 left-0 z-40 w-64 h-dvh bg-slate-950 text-white overflow-hidden">
-
+  const sidebarContent = (
+    <>
       {/* Brand */}
-      <div className="shrink-0 px-6 py-6 border-b border-slate-800">
-        <h1 className="text-2xl font-bold">
-          CWS<span className="text-blue-500">AMS</span>
-        </h1>
+      <div className="shrink-0 px-6 py-6 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">
+            CWS<span className="text-blue-500">AMS</span>
+          </h1>
 
-        <p className="text-xs text-slate-400 mt-1">
-          {roleTitles[currentRole] || "Portal"}
-        </p>
+          <p className="text-xs text-slate-400 mt-1">
+            {roleTitles[currentRole] || "Portal"}
+          </p>
+        </div>
+
+        {/* Mobile Close Button */}
+        <button
+          onClick={() => setIsMobileOpen(false)}
+          className="md:hidden p-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+          aria-label="Close sidebar"
+        >
+          <X size={22} />
+        </button>
       </div>
 
       {/* Navigation */}
@@ -140,7 +173,6 @@ function Sidebar({ role }) {
 
       {/* User Profile + Logout */}
       <div className="shrink-0 p-5 border-t border-slate-800 bg-slate-950">
-
         <button
           type="button"
           onClick={handleProfileClick}
@@ -177,7 +209,57 @@ function Sidebar({ role }) {
           Logout
         </button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Mobile Header */}
+      <header className="md:hidden fixed top-0 left-0 right-0 z-40 h-16 bg-slate-950 text-white flex items-center justify-between px-4 border-b border-slate-800 shadow-lg">
+        <div>
+          <h1 className="text-xl font-bold">
+            CWS<span className="text-blue-500">AMS</span>
+          </h1>
+
+          <p className="text-[10px] text-slate-400">
+            {roleTitles[currentRole] || "Portal"}
+          </p>
+        </div>
+
+        <button
+          onClick={() => setIsMobileOpen(true)}
+          className="p-2 rounded-lg hover:bg-slate-800 transition"
+          aria-label="Open sidebar"
+          aria-expanded={isMobileOpen}
+        >
+          <Menu size={25} />
+        </button>
+      </header>
+
+      {/* Mobile Overlay */}
+      {isMobileOpen && (
+        <div
+          onClick={() => setIsMobileOpen(false)}
+          className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]"
+        />
+      )}
+
+      {/* Mobile Sidebar */}
+      <aside
+        className={`md:hidden fixed inset-y-0 left-0 z-[60] flex flex-col w-[280px] max-w-[85vw] bg-slate-950 text-white shadow-2xl transition-transform duration-300 ease-in-out ${
+          isMobileOpen
+            ? "translate-x-0"
+            : "-translate-x-full"
+        }`}
+      >
+        {sidebarContent}
+      </aside>
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex flex-col fixed inset-y-0 left-0 z-40 w-64 h-dvh bg-slate-950 text-white overflow-hidden">
+        {sidebarContent}
+      </aside>
+    </>
   );
 }
 
