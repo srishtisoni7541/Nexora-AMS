@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 import Office from "../models/office.model.js";
@@ -46,10 +45,7 @@ export const checkGeofenceService = async ({
     !employee.assignedOffice ||
     employee.assignedOffice.toString() !== officeId.toString()
   ) {
-    throw createError(
-      "You are not assigned to this office",
-      403
-    );
+    throw createError("You are not assigned to this office", 403);
   }
 
   // Fetch active office belonging to organization

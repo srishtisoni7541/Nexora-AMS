@@ -1,4 +1,3 @@
-
 const calculateDistance = (lat1, lon1, lat2, lon2) => {
   const earthRadius = 6371000;
 
@@ -34,9 +33,7 @@ export const validateCoordinates = ({
     longitude === "" ||
     accuracy === ""
   ) {
-    throw new Error(
-      "Latitude, longitude and accuracy are required"
-    );
+    throw new Error("Latitude, longitude and accuracy are required");
   }
 
   const lat = Number(latitude);
@@ -90,9 +87,16 @@ export const validateGeofence = ({
   const maxAccuracy =
     companyPolicy.geofencePolicy.maxGpsAccuracy ?? 50;
 
+  // GPS accuracy debugging
+  console.log("GPS ACCURACY DEBUG:", {
+    receivedAccuracy: employeeLocation.accuracy,
+    maxAllowedAccuracy: maxAccuracy,
+  });
+
+  // Validate GPS accuracy
   if (employeeLocation.accuracy > maxAccuracy) {
     throw new Error(
-      `GPS accuracy is ${employeeLocation.accuracy}m. Maximum allowed accuracy is ${maxAccuracy}m. Please try again.`
+      `GPS accuracy is ${employeeLocation.accuracy}m. Maximum allowed accuracy is ${maxAccuracy}m. Please wait for a better GPS signal and try again.`
     );
   }
 

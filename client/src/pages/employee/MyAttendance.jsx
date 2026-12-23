@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useContext,
@@ -62,10 +61,7 @@ const calculateAttendanceTime = (sessions = [], now = Date.now()) => {
       ? new Date(session.checkOutAt).getTime()
       : now;
 
-    const elapsed = Math.max(
-      0,
-      Math.floor((end - start) / 1000)
-    );
+    const elapsed = Math.max(0, Math.floor((end - start) / 1000));
 
     let breakSeconds = 0;
 
@@ -74,14 +70,9 @@ const calculateAttendanceTime = (sessions = [], now = Date.now()) => {
 
       const breakStart = new Date(item.startedAt).getTime();
 
-      const breakEnd = item.endedAt
-        ? new Date(item.endedAt).getTime()
-        : end;
+      const breakEnd = item.endedAt ? new Date(item.endedAt).getTime() : end;
 
-      breakSeconds += Math.max(
-        0,
-        Math.floor((breakEnd - breakStart) / 1000)
-      );
+      breakSeconds += Math.max(0, Math.floor((breakEnd - breakStart) / 1000));
     });
 
     totalBreakSeconds += breakSeconds;
@@ -115,9 +106,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
   const assignedOffice = user?.assignedOffice;
 
   const officeId =
-    typeof assignedOffice === "string"
-      ? assignedOffice
-      : assignedOffice?._id;
+    typeof assignedOffice === "string" ? assignedOffice : assignedOffice?._id;
 
   const [workMode, setWorkMode] = useState("office");
   const [elapsed, setElapsed] = useState(0);
@@ -144,21 +133,15 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
   const lastSession = sessions[sessions.length - 1];
 
   const activeWorkMode =
-    activeSession?.workMode ||
-    lastSession?.workMode ||
-    workMode;
+    activeSession?.workMode || lastSession?.workMode || workMode;
 
   const displayOffice =
     activeSession?.office?.name ||
     lastSession?.office?.name ||
-    (typeof assignedOffice === "object"
-      ? assignedOffice?.name
-      : null) ||
+    (typeof assignedOffice === "object" ? assignedOffice?.name : null) ||
     "--";
 
-  const displayCheckIn =
-    activeSession?.checkInAt ||
-    lastSession?.checkInAt;
+  const displayCheckIn = activeSession?.checkInAt || lastSession?.checkInAt;
 
   const currentStatus = useMemo(() => {
     if (!checkedIn) return "Not Checked In";
@@ -169,14 +152,10 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
 
   useEffect(() => {
     const calculateWorkingTime = () => {
-      const result = calculateAttendanceTime(
-        attendance?.sessions || []
-      );
+      const result = calculateAttendanceTime(attendance?.sessions || []);
 
       if (!attendance?.sessions?.length) {
-        setElapsed(
-          attendance?.summary?.totalWorkingSeconds || 0
-        );
+        setElapsed(attendance?.summary?.totalWorkingSeconds || 0);
         return;
       }
 
@@ -219,12 +198,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
         throw err;
       }
     },
-    [
-      fromDate,
-      toDate,
-      statusFilter,
-      fetchAttendanceHistory,
-    ]
+    [fromDate, toDate, statusFilter, fetchAttendanceHistory],
   );
 
   useEffect(() => {
@@ -246,23 +220,41 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
       return;
     }
 
-    const trackLocation = () => {
-      locationTrackingRef.current?.().catch((err) => {
+    let isMounted = true;
+    let timeoutId = null;
+    let isTracking = false;
+
+    const trackLocation = async () => {
+      // Prevent multiple GPS requests at the same time
+      if (!isMounted || isTracking) return;
+
+      isTracking = true;
+
+      try {
+        await locationTrackingRef.current?.();
+      } catch (err) {
         console.error("Location tracking failed:", err);
-      });
+      } finally {
+        isTracking = false;
+
+        // Start next tracking only after current request completes
+        if (isMounted) {
+          timeoutId = setTimeout(trackLocation, 30000);
+        }
+      }
     };
 
+    // Initial location tracking
     trackLocation();
 
-    const interval = setInterval(trackLocation, 30000);
+    return () => {
+      isMounted = false;
 
-    return () => clearInterval(interval);
-  }, [
-    activeSession?.sessionId,
-    activeWorkMode,
-    checkedOut,
-    onLunch,
-  ]);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [activeSession?.sessionId, activeWorkMode, checkedOut, onLunch]);
 
   const handleAction = async (action, successMessage) => {
     try {
@@ -276,49 +268,33 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
       await loadHistory(1);
     } catch (err) {
       setMessage(
-        err.response?.data?.message ||
-        err.message ||
-        "Something went wrong"
+        err.response?.data?.message || err.message || "Something went wrong",
       );
     }
   };
 
   const handleCheckIn = () => {
     if (workMode === "office" && !officeId) {
-      setMessage(
-        "Assigned office not found. Please contact your admin."
-      );
+      setMessage("Assigned office not found. Please contact your admin.");
       return;
     }
 
     handleAction(
-      () => checkIn(
-        workMode === "office" ? officeId : null,
-        workMode
-      ),
-      `Successfully checked in (${workMode.toUpperCase()}).`
+      () => checkIn(workMode === "office" ? officeId : null, workMode),
+      `Successfully checked in (${workMode.toUpperCase()}).`,
     );
   };
 
   const handleCheckOut = () => {
-    handleAction(
-      () => checkOut(),
-      "You have successfully checked out."
-    );
+    handleAction(() => checkOut(), "You have successfully checked out.");
   };
 
   const handleStartLunch = () => {
-    handleAction(
-      () => startLunch(),
-      "Lunch break started."
-    );
+    handleAction(() => startLunch(), "Lunch break started.");
   };
 
   const handleEndLunch = () => {
-    handleAction(
-      () => endLunch(),
-      "Lunch break ended."
-    );
+    handleAction(() => endLunch(), "Lunch break ended.");
   };
 
   const handleFilter = () => {
@@ -338,9 +314,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
       await loadHistory(1);
     } catch (err) {
       setMessage(
-        err.response?.data?.message ||
-        err.message ||
-        "Refresh failed"
+        err.response?.data?.message || err.message || "Refresh failed",
       );
     }
   };
@@ -372,9 +346,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
 
       <div className="flex flex-wrap items-end gap-4 p-6">
         <div>
-          <label className="mb-2 block text-sm text-slate-600">
-            From date
-          </label>
+          <label className="mb-2 block text-sm text-slate-600">From date</label>
           <input
             type="date"
             value={fromDate}
@@ -384,9 +356,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm text-slate-600">
-            To date
-          </label>
+          <label className="mb-2 block text-sm text-slate-600">To date</label>
           <input
             type="date"
             value={toDate}
@@ -396,9 +366,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm text-slate-600">
-            Status
-          </label>
+          <label className="mb-2 block text-sm text-slate-600">Status</label>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -442,8 +410,8 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
                 const modes = [
                   ...new Set(
                     (record.sessions || []).map(
-                      (session) => session.workMode || "office"
-                    )
+                      (session) => session.workMode || "office",
+                    ),
                   ),
                 ];
 
@@ -457,7 +425,8 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
                     </td>
 
                     <td className="px-6 py-4 text-slate-600">
-                      {modes.map((mode) => mode.toUpperCase()).join(", ") || "--"}
+                      {modes.map((mode) => mode.toUpperCase()).join(", ") ||
+                        "--"}
                     </td>
 
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
@@ -589,9 +558,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
                 Today's attendance status
               </p>
 
-              <h2 className="mt-2 text-3xl font-bold">
-                {currentStatus}
-              </h2>
+              <h2 className="mt-2 text-3xl font-bold">{currentStatus}</h2>
 
               <p className="mt-2 text-sm text-slate-400">
                 {new Date().toLocaleDateString("en-IN", {
@@ -626,7 +593,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
               </div>
               <h3 className="mt-3 text-3xl font-bold tracking-wider">
                 {formatTime(
-                  calculateAttendanceTime(sessions).totalBreakSeconds
+                  calculateAttendanceTime(sessions).totalBreakSeconds,
                 )}
               </h3>
             </div>
@@ -634,9 +601,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <p className="text-sm font-medium text-slate-500">
-            Session Details
-          </p>
+          <p className="text-sm font-medium text-slate-500">Session Details</p>
 
           <div className="mt-5 space-y-5">
             <div>
@@ -725,9 +690,7 @@ const MyAttendance = ({ showHistoryOnly = false }) => {
                 </span>
               </div>
 
-              <h3 className="mt-4 font-bold text-slate-900">
-                Work From Home
-              </h3>
+              <h3 className="mt-4 font-bold text-slate-900">Work From Home</h3>
 
               <p className="mt-1 text-sm text-slate-500">
                 No office geofence verification required.

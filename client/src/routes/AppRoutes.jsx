@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate } from "react-router-dom";
 
 // Auth Pages
@@ -18,7 +17,6 @@ import CompanyPolicy from "../pages/admin/CompanyPolicy";
 import Managers from "../pages/admin/Managers";
 import Reports from "../pages/admin/Reports";
 import Offices from "../pages/admin/Offices";
-import AttendanceHistory from "../pages/admin/AttendanceHistory";
 import AttendanceException from "../pages/admin/AttendanceException";
 import AdminAttendanceDashboard from "../pages/admin/AdminAttendanceDashboard";
 import Departments from "../pages/admin/Departments";
@@ -32,16 +30,13 @@ import MyAttendance from "../pages/employee/MyAttendance";
 
 // Profile
 import Profile from "../pages/profile/Profile";
+import EmployeeAttendanceDetails from "../pages/admin/EmployeeAttendanceDetails";
 
 function AppRoutes() {
   return (
     <Routes>
-
       {/* Default Route */}
-      <Route
-        path="/"
-        element={<Navigate to="/login" replace />}
-      />
+      <Route path="/" element={<Navigate to="/login" replace />} />
 
       {/* Authentication */}
       <Route path="/login" element={<Login />} />
@@ -49,11 +44,7 @@ function AppRoutes() {
 
       {/* ================= ADMIN ROUTES ================= */}
 
-      <Route
-        path="/admin"
-        element={<AdminLayout />}
-      >
-
+      <Route path="/admin" element={<AdminLayout />}>
         <Route
           path="dashboard"
           element={
@@ -108,14 +99,7 @@ function AppRoutes() {
           }
         />
 
-        <Route
-          path="attendance/history"
-          element={
-            <ProtectedRoute allowedRole={["admin"]}>
-              <AttendanceHistory />
-            </ProtectedRoute>
-          }
-        />
+     
 
         <Route
           path="offices"
@@ -163,11 +147,7 @@ function AppRoutes() {
           }
         />
 
-        <Route
-          index
-          element={<Navigate to="dashboard" replace />}
-        />
-
+        <Route index element={<Navigate to="dashboard" replace />} />
       </Route>
 
       {/* ================= MANAGER ROUTES ================= */}
@@ -220,13 +200,13 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-
-      {/* Not Found */}
       <Route
-        path="*"
-        element={<Navigate to="/login" replace />}
+        path="/admin/attendance/employee/:employeeId"
+        element={<EmployeeAttendanceDetails />}
       />
 
+      {/* Not Found */}
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }

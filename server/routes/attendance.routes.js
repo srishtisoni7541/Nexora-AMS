@@ -47,7 +47,7 @@ router.get(
 
 router.get(
   "/organization-history",
-  authorizeRoles("manager"),
+  authorizeRoles("manager","admin"),
   getOrganizationAttendanceHistoryController
 );
 

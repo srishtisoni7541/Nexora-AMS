@@ -53,6 +53,7 @@ export const getEmployeeByIdController = async (req, res, next) => {
 
 export const updateEmployeeController = async (req, res, next) => {
   try {
+    console.log(req.body);
     const employee = await updateEmployeeService(
       req.params.id,
       req.user.organization,

@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   Users,
@@ -10,6 +9,7 @@ import {
   CalendarDays,
   UserCheck,
   FileText,
+  AlertTriangle,
 } from "lucide-react";
 
 import {
@@ -27,6 +27,14 @@ const sidebarMenus = {
     { label: "Managers", path: "/admin/managers", icon: UserCheck },
     { label: "Departments", path: "/admin/departments", icon: Building2 },
     { label: "Attendance", path: "/admin/attendance", icon: ClipboardCheck },
+
+    // Attendance Exceptions
+    {
+      label: "Attendance Exceptions",
+      path: "/admin/attendance/exceptions",
+      icon: AlertTriangle,
+    },
+
     { label: "Office Locations", path: "/admin/offices", icon: MapPin },
     { label: "Reports", path: "/admin/reports", icon: CalendarDays },
     { label: "Company Policy", path: "/admin/company-policy", icon: Settings },
@@ -62,7 +70,6 @@ function Sidebar({ role }) {
   const currentRole = role || user?.role;
   const menuItems = sidebarMenus[currentRole] || [];
 
-  // Refresh user details after profile update
   useEffect(() => {
     const refreshUser = () => {
       setUser(
@@ -114,6 +121,7 @@ function Sidebar({ role }) {
               <NavLink
                 key={item.path}
                 to={item.path}
+                end
                 className={({ isActive }) =>
                   `flex items-center gap-3 w-full shrink-0 px-3 py-3 rounded-xl text-sm transition ${
                     isActive

@@ -1,4 +1,3 @@
-
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import User from "../models/user.model.js";
@@ -23,6 +22,7 @@ export const createEmployeeService = async (data, organizationId) => {
     designation,
     phone,
     assignedOffice,
+    role,
   } = data;
 
   if (!name || !email || !password) {
@@ -72,7 +72,7 @@ export const createEmployeeService = async (data, organizationId) => {
     designation,
     phone,
     assignedOffice: assignedOffice || null,
-    role: "employee",
+    role,
     organization: organizationId,
   });
 
@@ -89,13 +89,7 @@ export const createEmployeeService = async (data, organizationId) => {
 // GET ALL EMPLOYEES
 export const getEmployeesService = async (
   organizationId,
-  {
-    page = 1,
-    limit = 10,
-    search = "",
-    department = "",
-    isActive,
-  }
+  { page = 1, limit = 10, search = "", department = "", isActive },
 ) => {
   page = Math.max(Number(page) || 1, 1);
   limit = Math.min(Math.max(Number(limit) || 10, 1), 100);
@@ -140,7 +134,7 @@ export const getEmployeesService = async (
   const [employees, total] = await Promise.all([
     User.find(query)
       .select("-passwordHash -tokenVersion")
-      .populate("assignedOffice","name address")
+      .populate("assignedOffice", "name address")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
@@ -160,10 +154,7 @@ export const getEmployeesService = async (
 };
 
 // GET SINGLE EMPLOYEE
-export const getEmployeeByIdService = async (
-  employeeId,
-  organizationId
-) => {
+export const getEmployeeByIdService = async (employeeId, organizationId) => {
   if (!mongoose.isValidObjectId(employeeId)) {
     throw createError("Invalid employee ID");
   }
@@ -186,7 +177,7 @@ export const getEmployeeByIdService = async (
 export const updateEmployeeService = async (
   employeeId,
   organizationId,
-  data
+  data,
 ) => {
   if (!mongoose.isValidObjectId(employeeId)) {
     throw createError("Invalid employee ID");
@@ -204,19 +195,30 @@ export const updateEmployeeService = async (
 
   const updates = {};
 
-  // Normal fields update
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
       updates[field] = data[field];
     }
   }
 
-  // Name validation
-  if (updates.name !== undefined && !updates.name.trim()) {
-    throw createError("Name cannot be empty");
+  // ROLE VALIDATION
+  if (
+    updates.role !== undefined &&
+    !["employee", "manager"].includes(updates.role)
+  ) {
+    throw createError("Only employee and manager roles are allowed");
   }
 
-  // Employee code validation
+  // NAME VALIDATION
+  if (updates.name !== undefined) {
+    if (typeof updates.name !== "string" || !updates.name.trim()) {
+      throw createError("Name cannot be empty");
+    }
+
+    updates.name = updates.name.trim();
+  }
+
+  // EMPLOYEE CODE VALIDATION
   if (updates.employeeCode !== undefined) {
     updates.employeeCode = updates.employeeCode.trim();
   }
@@ -240,44 +242,53 @@ export const updateEmployeeService = async (
     if (!office) {
       throw createError(
         "Office not found or inactive in this organization",
-        404
+        404,
       );
     }
 
     updates.assignedOffice = office._id;
   }
 
-  // UPDATE EMPLOYEE
-  const employee = await User.findOneAndUpdate(
-    {
-      _id: employeeId,
-      organization: organizationId,
-      role: "employee",
-      isDeleted: false,
-    },
-    {
-      $set: updates,
-    },
-    {
-      new: true,
-      runValidators: true,
-    }
-  )
-    .select("-passwordHash -tokenVersion")
-    .populate("assignedOffice", "name address");
+  if (Object.keys(updates).length === 0) {
+    throw createError("No valid fields provided for update");
+  }
+
+  // FIND EMPLOYEE AND UPDATE ROLE
+  const employee = await User.findOne({
+    _id: employeeId,
+    organization: organizationId,
+    role: "employee",
+    isDeleted: false,
+  });
 
   if (!employee) {
     throw createError("Employee not found", 404);
   }
 
-  return employee;
+  // Invalidate old token if role changes
+  if (updates.role && updates.role !== employee.role) {
+    employee.tokenVersion = (employee.tokenVersion || 0) + 1;
+  }
+
+  Object.assign(employee, updates);
+
+  await employee.save();
+
+  await employee.populate("assignedOffice", "name address");
+
+  const employeeData = employee.toObject();
+
+  delete employeeData.passwordHash;
+  delete employeeData.tokenVersion;
+
+  return employeeData;
 };
 
 // UPDATE EMPLOYEE STATUS
 export const updateEmployeeStatusService = async (
   employeeId,
   organizationId,
-  isActive
+  isActive,
 ) => {
   if (!mongoose.isValidObjectId(employeeId)) {
     throw createError("Invalid employee ID");
@@ -297,10 +308,7 @@ export const updateEmployeeStatusService = async (
     throw createError("Employee not found", 404);
   }
 
-  if (
-    employee.isActive !== isActive ||
-    (isActive && employee.isDeleted)
-  ) {
+  if (employee.isActive !== isActive || (isActive && employee.isDeleted)) {
     employee.tokenVersion = (employee.tokenVersion || 0) + 1;
   }
 
@@ -321,10 +329,7 @@ export const updateEmployeeStatusService = async (
 };
 
 // SOFT DELETE EMPLOYEE
-export const deleteEmployeeService = async (
-  employeeId,
-  organizationId
-) => {
+export const deleteEmployeeService = async (employeeId, organizationId) => {
   if (!mongoose.isValidObjectId(employeeId)) {
     throw createError("Invalid employee ID");
   }
@@ -342,7 +347,7 @@ export const deleteEmployeeService = async (
         isActive: false,
       },
     },
-    { new: true }
+    { new: true },
   ).select("-passwordHash -tokenVersion");
 
   if (!employee) {
@@ -352,12 +357,9 @@ export const deleteEmployeeService = async (
   return employee;
 };
 
-
-
-
 export const getManagersService = async (
   organizationId,
-  { page = 1, limit = 10, search = "" } = {}
+  { page = 1, limit = 10, search = "" } = {},
 ) => {
   page = Math.max(1, Number(page) || 1);
   limit = Math.min(100, Math.max(1, Number(limit) || 10));
@@ -397,12 +399,7 @@ export const getManagersService = async (
   };
 };
 
-
-
-export const getManagerByIdService = async (
-  managerId,
-  organizationId
-) => {
+export const getManagerByIdService = async (managerId, organizationId) => {
   if (!mongoose.isValidObjectId(managerId)) {
     throw createError("Invalid manager ID");
   }
@@ -421,15 +418,14 @@ export const getManagerByIdService = async (
   return manager;
 };
 
-
-
+// UPDATE MANAGER
 export const updateManagerService = async (
   managerId,
   organizationId,
   data
 ) => {
   if (!mongoose.isValidObjectId(managerId)) {
-    throw createError("Invalid manager ID");
+    throw createError("Invalid user ID");
   }
 
   const allowedFields = [
@@ -443,14 +439,14 @@ export const updateManagerService = async (
 
   const updates = {};
 
-  // Only allowed fields can be updated
+  // Only allowed fields
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
       updates[field] = data[field];
     }
   }
 
-  // Validate role
+  // ROLE VALIDATION
   if (
     updates.role !== undefined &&
     !["employee", "manager"].includes(updates.role)
@@ -458,21 +454,21 @@ export const updateManagerService = async (
     throw createError("Only employee and manager roles are allowed");
   }
 
-  // Validate name
+  // NAME VALIDATION
   if (updates.name !== undefined) {
-    updates.name = updates.name.trim();
-
-    if (!updates.name) {
+    if (typeof updates.name !== "string" || !updates.name.trim()) {
       throw createError("Name cannot be empty");
     }
+
+    updates.name = updates.name.trim();
   }
 
-  // Validate employee code
+  // EMPLOYEE CODE VALIDATION
   if (updates.employeeCode !== undefined) {
     updates.employeeCode = updates.employeeCode.trim();
   }
 
-  // Find manager within the same organization
+  // FIND CURRENT MANAGER
   const manager = await User.findOne({
     _id: managerId,
     organization: organizationId,
@@ -484,17 +480,16 @@ export const updateManagerService = async (
     throw createError("Manager not found", 404);
   }
 
-  // Invalidate old tokens if role changes
+  // ROLE CHANGE TOKEN INVALIDATION
   if (updates.role && updates.role !== manager.role) {
-    manager.tokenVersion += 1;
+    manager.tokenVersion = (manager.tokenVersion || 0) + 1;
   }
 
-  // Apply updates
+  // APPLY UPDATES
   Object.assign(manager, updates);
 
   await manager.save();
 
-  // Remove sensitive fields
   const managerData = manager.toObject();
 
   delete managerData.passwordHash;
@@ -503,12 +498,10 @@ export const updateManagerService = async (
   return managerData;
 };
 
-
-
 export const updateManagerStatusService = async (
   managerId,
   organizationId,
-  isActive
+  isActive,
 ) => {
   if (!mongoose.isValidObjectId(managerId)) {
     throw createError("Invalid manager ID");
@@ -546,10 +539,7 @@ export const updateManagerStatusService = async (
   return managerData;
 };
 
-export const deleteManagerService = async (
-  managerId,
-  organizationId
-) => {
+export const deleteManagerService = async (managerId, organizationId) => {
   if (!mongoose.isValidObjectId(managerId)) {
     throw createError("Invalid manager ID");
   }
@@ -581,16 +571,12 @@ export const deleteManagerService = async (
   };
 };
 
-
-
 // department services
-
-
 
 export const createDepartmentService = async (
   data,
   organizationId,
-  adminId
+  adminId,
 ) => {
   const { name, description } = data;
 
@@ -622,7 +608,7 @@ export const createDepartmentService = async (
 
 export const getDepartmentsService = async (
   organizationId,
-  { page = 1, limit = 10, search = "" } = {}
+  { page = 1, limit = 10, search = "" } = {},
 ) => {
   page = Math.max(1, Number(page) || 1);
   limit = Math.min(100, Math.max(1, Number(limit) || 10));
@@ -660,14 +646,10 @@ export const getDepartmentsService = async (
   };
 };
 
-
-
-
-
 export const getDepartmentUsersService = async (
   departmentId,
   organizationId,
-  { page = 1, limit = 10, role = "all", search = "" } = {}
+  { page = 1, limit = 10, role = "all", search = "" } = {},
 ) => {
   if (!mongoose.isValidObjectId(departmentId)) {
     throw createError("Invalid department ID");
@@ -694,10 +676,7 @@ export const getDepartmentUsersService = async (
   const query = {
     organization: organizationId,
     department: department.name,
-    role:
-      role === "all"
-        ? { $in: ["employee", "manager"] }
-        : role,
+    role: role === "all" ? { $in: ["employee", "manager"] } : role,
     isDeleted: { $ne: true },
   };
 
@@ -734,10 +713,9 @@ export const getDepartmentUsersService = async (
   };
 };
 
-
 export const getDepartmentByIdService = async (
   departmentId,
-  organizationId
+  organizationId,
 ) => {
   if (!mongoose.isValidObjectId(departmentId)) {
     throw createError("Invalid department ID");
@@ -756,11 +734,10 @@ export const getDepartmentByIdService = async (
   return department;
 };
 
-
 export const updateDepartmentService = async (
   departmentId,
   organizationId,
-  data
+  data,
 ) => {
   if (!mongoose.isValidObjectId(departmentId)) {
     throw createError("Invalid department ID");
@@ -832,18 +809,17 @@ export const updateDepartmentService = async (
       },
       {
         $set: { department: updates.name },
-      }
+      },
     );
   }
 
   return department;
 };
 
-
 export const updateDepartmentStatusService = async (
   departmentId,
   organizationId,
-  isActive
+  isActive,
 ) => {
   if (!mongoose.isValidObjectId(departmentId)) {
     throw createError("Invalid department ID");
@@ -870,11 +846,7 @@ export const updateDepartmentStatusService = async (
   return department;
 };
 
-
-export const deleteDepartmentService = async (
-  departmentId,
-  organizationId
-) => {
+export const deleteDepartmentService = async (departmentId, organizationId) => {
   if (!mongoose.isValidObjectId(departmentId)) {
     throw createError("Invalid department ID");
   }
@@ -900,7 +872,7 @@ export const deleteDepartmentService = async (
   if (assignedUsers > 0) {
     throw createError(
       `Cannot delete department. ${assignedUsers} users are still assigned to it. Reassign them first.`,
-      400
+      400,
     );
   }
 
@@ -917,28 +889,14 @@ export const deleteDepartmentService = async (
   };
 };
 
-
-export const createOfficeService = async (
-  data,
-  organizationId,
-  adminId
-) => {
-  const {
-    name,
-    address,
-    latitude,
-    longitude,
-    radius = 100,
-  } = data;
+export const createOfficeService = async (data, organizationId, adminId) => {
+  const { name, address, latitude, longitude, radius = 100 } = data;
 
   if (!name?.trim()) {
     throw createError("Office name is required");
   }
 
-  if (
-    latitude === undefined ||
-    longitude === undefined
-  ) {
+  if (latitude === undefined || longitude === undefined) {
     throw createError("Latitude and longitude are required");
   }
 
@@ -946,19 +904,11 @@ export const createOfficeService = async (
   const lng = Number(longitude);
   const officeRadius = Number(radius);
 
-  if (
-    !Number.isFinite(lat) ||
-    lat < -90 ||
-    lat > 90
-  ) {
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
     throw createError("Invalid latitude");
   }
 
-  if (
-    !Number.isFinite(lng) ||
-    lng < -180 ||
-    lng > 180
-  ) {
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
     throw createError("Invalid longitude");
   }
 
@@ -995,10 +945,9 @@ export const createOfficeService = async (
   return office;
 };
 
-
 export const getOfficesService = async (
   organizationId,
-  { page = 1, limit = 10, search = "" } = {}
+  { page = 1, limit = 10, search = "" } = {},
 ) => {
   page = Math.max(1, Number(page) || 1);
   limit = Math.min(100, Math.max(1, Number(limit) || 10));
@@ -1034,12 +983,7 @@ export const getOfficesService = async (
   };
 };
 
-
-export const updateOfficeService = async (
-  officeId,
-  organizationId,
-  data
-) => {
+export const updateOfficeService = async (officeId, organizationId, data) => {
   if (!mongoose.isValidObjectId(officeId)) {
     throw createError("Invalid office ID");
   }
@@ -1110,11 +1054,10 @@ export const updateOfficeService = async (
   return office;
 };
 
-
 export const updateOfficeStatusService = async (
   officeId,
   organizationId,
-  isActive
+  isActive,
 ) => {
   if (!mongoose.isValidObjectId(officeId)) {
     throw createError("Invalid office ID");
@@ -1140,11 +1083,7 @@ export const updateOfficeStatusService = async (
   return office;
 };
 
-
-export const deleteOfficeService = async (
-  officeId,
-  organizationId
-) => {
+export const deleteOfficeService = async (officeId, organizationId) => {
   if (!mongoose.isValidObjectId(officeId)) {
     throw createError("Invalid office ID");
   }
@@ -1172,14 +1111,12 @@ export const deleteOfficeService = async (
   };
 };
 
-
 // company policy
-
 
 export const createCompanyPolicyService = async (
   data,
   organizationId,
-  adminId
+  adminId,
 ) => {
   // Check existing policy
   const existingPolicy = await CompanyPolicy.findOne({
@@ -1215,7 +1152,6 @@ export const createCompanyPolicyService = async (
   return policy;
 };
 
-
 export const getCompanyPolicyService = async (organizationId) => {
   const policy = await CompanyPolicy.findOne({
     organization: organizationId,
@@ -1228,12 +1164,10 @@ export const getCompanyPolicyService = async (organizationId) => {
   return policy;
 };
 
-
-
 export const updateCompanyPolicyService = async (
   organizationId,
   adminId,
-  data
+  data,
 ) => {
   const policy = await CompanyPolicy.findOne({
     organization: organizationId,
@@ -1251,10 +1185,7 @@ export const updateCompanyPolicyService = async (
       "requiredWorkingMinutes",
     ],
 
-    latePolicy: [
-      "enabled",
-      "gracePeriodMinutes",
-    ],
+    latePolicy: ["enabled", "gracePeriodMinutes"],
 
     lunchPolicy: [
       "enabled",
@@ -1273,28 +1204,16 @@ export const updateCompanyPolicyService = async (
       "exitConfirmationSeconds",
     ],
 
-    autoCheckout: [
-      "enabled",
-      "requireAdminReview",
-    ],
+    autoCheckout: ["enabled", "requireAdminReview"],
 
-    overtimePolicy: [
-      "enabled",
-      "minimumOvertimeMinutes",
-    ],
+    overtimePolicy: ["enabled", "minimumOvertimeMinutes"],
 
-    halfDayPolicy: [
-      "enabled",
-      "minimumWorkingMinutes",
-    ],
+    halfDayPolicy: ["enabled", "minimumWorkingMinutes"],
   };
 
   // Update timezone
   if (data.timezone !== undefined) {
-    if (
-      typeof data.timezone !== "string" ||
-      !data.timezone.trim()
-    ) {
+    if (typeof data.timezone !== "string" || !data.timezone.trim()) {
       throw createError("Invalid timezone");
     }
 
@@ -1315,10 +1234,7 @@ export const updateCompanyPolicyService = async (
 
     for (const field of allowedFields[section]) {
       if (data[section][field] !== undefined) {
-        policy.set(
-          `${section}.${field}`,
-          data[section][field]
-        );
+        policy.set(`${section}.${field}`, data[section][field]);
       }
     }
   }

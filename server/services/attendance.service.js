@@ -854,6 +854,7 @@ export const getOrganizationAttendanceHistoryService = async ({
   status,
   page,
   limit,
+  employeeId
 }) => {
   const filters = getHistoryFilters({
     fromDate,
@@ -863,8 +864,9 @@ export const getOrganizationAttendanceHistoryService = async ({
 
   const pagination = getPagination({ page, limit });
 
-  const query = {
+   const query = {
     organization: organizationId,
+    ...(employeeId && { employee: employeeId }),
     ...filters,
   };
 

@@ -23,11 +23,7 @@ import {
 } from "lucide-react";
 
 import { useAdmin } from "../../context/AdminContext";
-import {
-  showSuccess,
-  showError,
-  getFriendlyError,
-} from "../../utils/toast";
+import { showSuccess, showError, getFriendlyError } from "../../utils/toast";
 import ConfirmDialog from "../../components/common/ConfirmDialogue";
 import { getOffices } from "../../services/office.service";
 
@@ -40,6 +36,7 @@ const emptyForm = {
   designation: "",
   phone: "",
   assignedOffice: "",
+  role: "employee",
 };
 
 const departments = [
@@ -97,9 +94,7 @@ function Employee() {
       const result = await getOffices({});
 
       setOffices(
-        (result?.offices || []).filter(
-          (office) => office.isActive !== false
-        )
+        (result?.offices || []).filter((office) => office.isActive !== false),
       );
     } catch (err) {
       console.error("Office fetch error:", err);
@@ -119,8 +114,7 @@ function Employee() {
       page: 1,
       limit: 100,
       search: search.trim(),
-      department:
-        departmentFilter === "All" ? "" : departmentFilter,
+      department: departmentFilter === "All" ? "" : departmentFilter,
     };
 
     if (statusFilter === "Active") {
@@ -136,12 +130,7 @@ function Employee() {
     fetchEmployeeList().catch((err) => {
       console.error("Employee fetch error:", err);
     });
-  }, [
-    fetchEmployees,
-    search,
-    departmentFilter,
-    statusFilter,
-  ]);
+  }, [fetchEmployees, search, departmentFilter, statusFilter]);
 
   // LOCAL FILTERING
   const filteredEmployees = useMemo(() => {
@@ -154,36 +143,26 @@ function Employee() {
         employee.employeeCode?.toLowerCase().includes(searchValue);
 
       const matchesDepartment =
-        departmentFilter === "All" ||
-        employee.department === departmentFilter;
+        departmentFilter === "All" || employee.department === departmentFilter;
 
       const matchesStatus =
         statusFilter === "All" ||
         (statusFilter === "Active" && employee.isActive) ||
         (statusFilter === "Inactive" && !employee.isActive);
 
-      return (
-        matchesSearch &&
-        matchesDepartment &&
-        matchesStatus
-      );
+      return matchesSearch && matchesDepartment && matchesStatus;
     });
-  }, [
-    employees,
-    search,
-    departmentFilter,
-    statusFilter,
-  ]);
+  }, [employees, search, departmentFilter, statusFilter]);
 
   // PAGINATION
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredEmployees.length / pageSize)
+    Math.ceil(filteredEmployees.length / pageSize),
   );
 
   const paginatedEmployees = filteredEmployees.slice(
     (currentPage - 1) * pageSize,
-    currentPage * pageSize
+    currentPage * pageSize,
   );
 
   useEffect(() => {
@@ -193,24 +172,20 @@ function Employee() {
   }, [currentPage, totalPages]);
 
   // STATISTICS
-  const activeCount = employees.filter(
-    (employee) => employee.isActive
-  ).length;
+  const activeCount = employees.filter((employee) => employee.isActive).length;
 
   const inactiveCount = employees.filter(
-    (employee) => !employee.isActive
+    (employee) => !employee.isActive,
   ).length;
 
   const departmentCount = new Set(
-    employees
-      .map((employee) => employee.department)
-      .filter(Boolean)
+    employees.map((employee) => employee.department).filter(Boolean),
   ).size;
 
   // OPEN ADD MODAL
   const handleAdd = () => {
     setSelectedEmployee(null);
-    setFormData(emptyForm);
+    setFormData({ ...emptyForm });
     setModalOpen(true);
   };
 
@@ -227,9 +202,8 @@ function Employee() {
       designation: employee.designation || "",
       phone: employee.phone || "",
       assignedOffice:
-        employee.assignedOffice?._id ||
-        employee.assignedOffice ||
-        "",
+        employee.assignedOffice?._id || employee.assignedOffice || "",
+      role: employee.role || "employee",
     });
 
     setModalOpen(true);
@@ -254,10 +228,7 @@ function Employee() {
       return;
     }
 
-    if (
-      !selectedEmployee &&
-      formData.password.length < 8
-    ) {
+    if (!selectedEmployee && formData.password.length < 8) {
       showError("Password must contain at least 8 characters.");
       return;
     }
@@ -278,19 +249,18 @@ function Employee() {
         designation: formData.designation.trim(),
         phone: formData.phone.trim(),
         assignedOffice: formData.assignedOffice,
+        role: formData.role,
       };
 
       if (selectedEmployee) {
-        await updateEmployee(
-          selectedEmployee._id,
-          payload
-        );
+        await updateEmployee(selectedEmployee._id, payload);
 
         showSuccess("Employee updated successfully!");
       } else {
         await createEmployee({
           ...payload,
           password: formData.password,
+          role: formData.role,
         });
 
         showSuccess("Employee created successfully!");
@@ -298,7 +268,7 @@ function Employee() {
 
       setModalOpen(false);
       setSelectedEmployee(null);
-      setFormData(emptyForm);
+      setFormData({ ...emptyForm });
       setCurrentPage(1);
 
       await fetchEmployeeList();
@@ -314,15 +284,12 @@ function Employee() {
     const nextStatus = !employee.isActive;
 
     try {
-      await updateEmployeeStatus(
-        employee._id,
-        nextStatus
-      );
+      await updateEmployeeStatus(employee._id, nextStatus);
 
       showSuccess(
         nextStatus
           ? "Employee activated successfully!"
-          : "Employee deactivated successfully!"
+          : "Employee deactivated successfully!",
       );
 
       await fetchEmployeeList();
@@ -380,7 +347,6 @@ function Employee() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
-
       {/* HEADER */}
       <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
@@ -388,9 +354,7 @@ function Employee() {
             <Building2 size={16} />
             <span>Admin</span>
             <span>/</span>
-            <span className="font-medium text-blue-600">
-              Employees
-            </span>
+            <span className="font-medium text-blue-600">Employees</span>
           </div>
 
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
@@ -412,13 +376,11 @@ function Employee() {
             title="Refresh employees"
             className="rounded-xl border border-slate-200 bg-white p-3 text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw
-              size={19}
-              className={loading ? "animate-spin" : ""}
-            />
+            <RefreshCw size={19} className={loading ? "animate-spin" : ""} />
           </button>
 
           <button
+            type="button"
             onClick={handleAdd}
             className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
           >
@@ -461,13 +423,10 @@ function Employee() {
 
       {/* EMPLOYEE TABLE */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
         {/* TABLE HEADER */}
         <div className="border-b border-slate-200 p-5">
           <div className="mb-5">
-            <h2 className="font-semibold text-slate-900">
-              All Employees
-            </h2>
+            <h2 className="font-semibold text-slate-900">All Employees</h2>
 
             <p className="mt-1 text-sm text-slate-500">
               View and manage all employee records.
@@ -509,15 +468,10 @@ function Employee() {
                   }}
                   className="rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-8 text-sm text-slate-700 outline-none focus:border-blue-500"
                 >
-                  <option value="All">
-                    All Departments
-                  </option>
+                  <option value="All">All Departments</option>
 
                   {departments.map((department) => (
-                    <option
-                      key={department}
-                      value={department}
-                    >
+                    <option key={department} value={department}>
                       {department}
                     </option>
                   ))}
@@ -546,9 +500,7 @@ function Employee() {
             {error}
 
             <button
-              onClick={() =>
-                fetchEmployeeList().catch(() => {})
-              }
+              onClick={() => fetchEmployeeList().catch(() => {})}
               className="ml-3 font-semibold underline"
             >
               Retry
@@ -561,40 +513,24 @@ function Employee() {
           <table className="w-full min-w-[850px] text-left">
             <thead className="bg-slate-50">
               <tr className="text-xs uppercase tracking-wider text-slate-500">
-                <th className="px-6 py-4 font-semibold">
-                  Employee
-                </th>
+                <th className="px-6 py-4 font-semibold">Employee</th>
 
-                <th className="px-6 py-4 font-semibold">
-                  Employee Code
-                </th>
+                <th className="px-6 py-4 font-semibold">Employee Code</th>
 
-                <th className="px-6 py-4 font-semibold">
-                  Department
-                </th>
+                <th className="px-6 py-4 font-semibold">Department</th>
 
-                <th className="px-6 py-4 font-semibold">
-                  Designation
-                </th>
+                <th className="px-6 py-4 font-semibold">Designation</th>
 
-                <th className="px-6 py-4 font-semibold">
-                  Status
-                </th>
+                <th className="px-6 py-4 font-semibold">Status</th>
 
-                <th className="px-6 py-4 text-right font-semibold">
-                  Actions
-                </th>
+                <th className="px-6 py-4 text-right font-semibold">Actions</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100">
-
               {loading && employees.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan="6"
-                    className="px-6 py-16 text-center"
-                  >
+                  <td colSpan="6" className="px-6 py-16 text-center">
                     <RefreshCw
                       size={28}
                       className="mx-auto mb-3 animate-spin text-blue-600"
@@ -667,19 +603,14 @@ function Employee() {
                           }`}
                         />
 
-                        {employee.isActive
-                          ? "Active"
-                          : "Inactive"}
+                        {employee.isActive ? "Active" : "Inactive"}
                       </span>
                     </td>
 
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
-
                         <button
-                          onClick={() =>
-                            setViewEmployee(employee)
-                          }
+                          onClick={() => setViewEmployee(employee)}
                           title="View employee"
                           className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
                         >
@@ -695,9 +626,7 @@ function Employee() {
                         </button>
 
                         <button
-                          onClick={() =>
-                            handleToggleStatus(employee)
-                          }
+                          onClick={() => handleToggleStatus(employee)}
                           title={
                             employee.isActive
                               ? "Deactivate employee"
@@ -719,21 +648,14 @@ function Employee() {
                         >
                           <Trash2 size={17} />
                         </button>
-
                       </div>
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td
-                    colSpan="6"
-                    className="px-6 py-16 text-center"
-                  >
-                    <Users
-                      size={35}
-                      className="mx-auto mb-3 text-slate-300"
-                    />
+                  <td colSpan="6" className="px-6 py-16 text-center">
+                    <Users size={35} className="mx-auto mb-3 text-slate-300" />
 
                     <p className="font-semibold text-slate-700">
                       No employees found
@@ -758,10 +680,7 @@ function Employee() {
                 ? 0
                 : (currentPage - 1) * pageSize + 1}
               {" - "}
-              {Math.min(
-                currentPage * pageSize,
-                filteredEmployees.length
-              )}
+              {Math.min(currentPage * pageSize, filteredEmployees.length)}
             </span>{" "}
             of{" "}
             <span className="font-semibold text-slate-800">
@@ -773,9 +692,7 @@ function Employee() {
           <div className="flex items-center gap-2">
             <button
               disabled={currentPage === 1}
-              onClick={() =>
-                setCurrentPage((prev) => prev - 1)
-              }
+              onClick={() => setCurrentPage((prev) => prev - 1)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft size={18} />
@@ -787,9 +704,7 @@ function Employee() {
 
             <button
               disabled={currentPage >= totalPages}
-              onClick={() =>
-                setCurrentPage((prev) => prev + 1)
-              }
+              onClick={() => setCurrentPage((prev) => prev + 1)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight size={18} />
@@ -802,13 +717,10 @@ function Employee() {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
           <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  {selectedEmployee
-                    ? "Edit Employee"
-                    : "Add New Employee"}
+                  {selectedEmployee ? "Edit Employee" : "Add New Employee"}
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
@@ -825,12 +737,8 @@ function Employee() {
               </button>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-5 p-6"
-            >
+            <form onSubmit={handleSubmit} className="space-y-5 p-6">
               <div className="grid gap-5 sm:grid-cols-2">
-
                 <FormField
                   label="Full Name"
                   icon={Users}
@@ -883,18 +791,31 @@ function Employee() {
                     required
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500"
                   >
-                    <option value="">
-                      Select department
-                    </option>
+                    <option value="">Select department</option>
 
                     {departments.map((department) => (
-                      <option
-                        key={department}
-                        value={department}
-                      >
+                      <option key={department} value={department}>
                         {department}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                {/* EMPLOYEE ROLE DROPDOWN */}
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                    Employee Role
+                  </label>
+
+                  <select
+                    name="role"
+                    value={formData.role}
+                    onChange={handleChange}
+                    required
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500"
+                  >
+                    <option value="employee">Employee</option>
+                    <option value="manager">Manager</option>
                   </select>
                 </div>
 
@@ -913,20 +834,13 @@ function Employee() {
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 disabled:opacity-60"
                   >
                     <option value="">
-                      {officeLoading
-                        ? "Loading offices..."
-                        : "Select office"}
+                      {officeLoading ? "Loading offices..." : "Select office"}
                     </option>
 
                     {offices.map((office) => (
-                      <option
-                        key={office._id}
-                        value={office._id}
-                      >
+                      <option key={office._id} value={office._id}>
                         {office.name}
-                        {office.address
-                          ? ` - ${office.address}`
-                          : ""}
+                        {office.address ? ` - ${office.address}` : ""}
                       </option>
                     ))}
                   </select>
@@ -956,7 +870,6 @@ function Employee() {
                   onChange={handleChange}
                   placeholder="Enter phone number"
                 />
-
               </div>
 
               <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
@@ -971,7 +884,9 @@ function Employee() {
 
                 <button
                   type="submit"
-                  disabled={formLoading || officeLoading || offices.length === 0}
+                  disabled={
+                    formLoading || officeLoading || offices.length === 0
+                  }
                   className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {formLoading
@@ -990,7 +905,6 @@ function Employee() {
       {viewEmployee && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-900">
                 Employee Details
@@ -1031,14 +945,16 @@ function Employee() {
                 ],
                 ["Designation", viewEmployee.designation],
                 ["Phone", viewEmployee.phone],
+                [
+                  "Role",
+                  viewEmployee.role === "manager" ? "Manager" : "Employee",
+                ],
               ].map(([label, value]) => (
                 <div
                   key={label}
                   className="flex justify-between gap-4 border-b border-slate-100 pb-3"
                 >
-                  <span className="text-sm text-slate-500">
-                    {label}
-                  </span>
+                  <span className="text-sm text-slate-500">{label}</span>
 
                   <span className="break-all text-right text-sm font-medium text-slate-800">
                     {value || "Not available"}
@@ -1047,9 +963,7 @@ function Employee() {
               ))}
 
               <div className="flex justify-between gap-4">
-                <span className="text-sm text-slate-500">
-                  Status
-                </span>
+                <span className="text-sm text-slate-500">Status</span>
 
                 <span
                   className={`text-sm font-semibold ${
@@ -1058,9 +972,7 @@ function Employee() {
                       : "text-slate-500"
                   }`}
                 >
-                  {viewEmployee.isActive
-                    ? "Active"
-                    : "Inactive"}
+                  {viewEmployee.isActive ? "Active" : "Inactive"}
                 </span>
               </div>
             </div>
@@ -1100,23 +1012,14 @@ function Employee() {
 }
 
 // REUSABLE STAT CARD
-function StatCard({
-  title,
-  value,
-  icon: Icon,
-  iconClass,
-}) {
+function StatCard({ title, value, icon: Icon, iconClass }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">
-            {title}
-          </p>
+          <p className="text-sm text-slate-500">{title}</p>
 
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">
-            {value}
-          </h3>
+          <h3 className="mt-2 text-2xl font-bold text-slate-900">{value}</h3>
         </div>
 
         <div className={`rounded-xl p-3 ${iconClass}`}>

@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -77,55 +76,32 @@ export const AttendanceProvider = ({ children }) => {
   // GET CURRENT LOCATION
   // --------------------------------
 
-  const getCurrentLocation = useCallback(() => {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) {
-        reject(
-          new Error("Geolocation is not supported by this browser")
-        );
-        return;
+const getCurrentLocation = useCallback(() => {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Geolocation is not supported"));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        });
+      },
+      (error) => {
+        reject(new Error(error.message));
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 30000,
+        maximumAge: 0,
       }
-
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          resolve({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-          });
-        },
-        (error) => {
-          let message = "Unable to get your location";
-
-          switch (error.code) {
-            case error.PERMISSION_DENIED:
-              message =
-                "Location permission denied. Please allow location access.";
-              break;
-
-            case error.POSITION_UNAVAILABLE:
-              message = "Your current location is unavailable.";
-              break;
-
-            case error.TIMEOUT:
-              message =
-                "Location request timed out. Please try again.";
-              break;
-
-            default:
-              message = error.message || message;
-          }
-
-          reject(new Error(message));
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 0,
-        }
-      );
-    });
-  }, []);
+    );
+  });
+}, []);
 
   // --------------------------------
   // COMMON ACTION HANDLER
@@ -171,7 +147,6 @@ export const AttendanceProvider = ({ children }) => {
           workMode,
         };
 
-        // Office requires GPS coordinates.
         if (workMode === "office") {
           const location = await getCurrentLocation();
 
@@ -182,7 +157,6 @@ export const AttendanceProvider = ({ children }) => {
           };
         }
 
-        // WFH does not request GPS.
         return checkInAPI(payload);
       });
     },
@@ -248,7 +222,6 @@ export const AttendanceProvider = ({ children }) => {
   // --------------------------------
 
   const trackEmployeeLocation = useCallback(async () => {
-    // Never track WFH sessions.
     if (getActiveWorkMode() !== "office") {
       return null;
     }
