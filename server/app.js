@@ -44,6 +44,83 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Photon Geocoding Proxy
+
+app.get("/api/v1/geocode/search", async (req, res) => {
+  try {
+    const { q } = req.query;
+
+    if (!q || typeof q !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Search query is required",
+      });
+    }
+
+    const url = new URL("https://photon.komoot.io/api/");
+    url.searchParams.set("q", q);
+    url.searchParams.set("limit", "5");
+    url.searchParams.set("lang", "en");
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`Photon returned ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    res.json(data);
+  } catch (error) {
+    console.error("Geocoding search error:", error);
+
+    res.status(502).json({
+      success: false,
+      message: "Unable to search address",
+    });
+  }
+});
+
+app.get("/api/v1/geocode/reverse", async (req, res) => {
+  try {
+    const { lat, lon } = req.query;
+
+    if (
+      lat === undefined ||
+      lon === undefined ||
+      !Number.isFinite(Number(lat)) ||
+      !Number.isFinite(Number(lon))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid latitude and longitude are required",
+      });
+    }
+
+    const url = new URL("https://photon.komoot.io/reverse/");
+    url.searchParams.set("lat", lat);
+    url.searchParams.set("lon", lon);
+    url.searchParams.set("lang", "en");
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`Photon returned ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    res.json(data);
+  } catch (error) {
+    console.error("Reverse geocoding error:", error);
+
+    res.status(502).json({
+      success: false,
+      message: "Unable to fetch address",
+    });
+  }
+});
+
 // API Routes
 app.use("/api/v1/auth", authRoutes);
 

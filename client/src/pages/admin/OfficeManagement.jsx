@@ -186,81 +186,67 @@ function OfficeManagement() {
     }));
   };
 
-  // Address autocomplete using Photon API
-  useEffect(() => {
-    const address = form.address.replace(/\s+/g, " ").trim();
+// Address autocomplete using Render backend proxy
+useEffect(() => {
+  const address = form.address.replace(/\s+/g, " ").trim();
 
-    if (address.length < 3 || !showForm) {
-      setSuggestions([]);
-      setSearchingAddress(false);
-      return;
-    }
+  if (address.length < 3 || !showForm) {
+    setSuggestions([]);
+    setSearchingAddress(false);
+    return;
+  }
 
-    if (selectedAddressRef.current === address) {
-      setSuggestions([]);
-      return;
-    }
+  if (selectedAddressRef.current === address) {
+    setSuggestions([]);
+    return;
+  }
 
-    const controller = new AbortController();
+  const controller = new AbortController();
 
-    const timer = setTimeout(async () => {
-      try {
-        setSearchingAddress(true);
+  const timer = setTimeout(async () => {
+    try {
+      setSearchingAddress(true);
 
-        const params = new URLSearchParams({
-          q: address,
-          limit: "15",
-          lang: "en",
+      const apiUrl = import.meta.env.VITE_API_URL;
 
-          // Bhopal location bias
-          lat: "23.2504",
-          lon: "77.4653",
-          zoom: "16",
-          location_bias_scale: "0.1",
-
-          // Search settings
-          countrycode: "IN",
-          dedupe: "0",
-        });
-
-        const url = `https://photon.komoot.io/api/?${params.toString()}`;
-
-        console.log("Photon Search URL:", url);
-
-        const response = await fetch(url, {
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error(`Photon API Error: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        console.log("Photon Search Results:", data.features);
-
-        setSuggestions(data.features || []);
-
-        if (!data.features?.length) {
-          console.log("No locations found for:", address);
-        }
-      } catch (error) {
-        if (error.name !== "AbortError") {
-          console.error("Photon Search Failed:", error);
-          setSuggestions([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setSearchingAddress(false);
-        }
+      if (!apiUrl) {
+        throw new Error("VITE_API_URL is not configured.");
       }
-    }, 500);
 
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [form.address, showForm]);
+      const url = `${apiUrl}/geocode/search?q=${encodeURIComponent(address)}`;
+
+      const response = await fetch(url, {
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Geocoding API Error: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      setSuggestions(data.features || []);
+
+      if (!data.features?.length) {
+        console.log("No locations found for:", address);
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error("Address Search Failed:", error);
+        setSuggestions([]);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setSearchingAddress(false);
+      }
+    }
+  }, 500);
+
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+}, [form.address, showForm]);
 
   // Select autocomplete result
   const handleAddressSelect = (location) => {
@@ -294,57 +280,62 @@ function OfficeManagement() {
     setSuggestions([]);
   };
 
-  // Reverse geocoding for map click and marker drag
-  const selectLocation = async ({ latitude, longitude }) => {
-    const lat = Number(latitude);
-    const lon = Number(longitude);
+ // Reverse geocoding using Render backend proxy
+const selectLocation = async ({ latitude, longitude }) => {
+  const lat = Number(latitude);
+  const lon = Number(longitude);
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-      showError("Invalid map coordinates.");
-      return;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    showError("Invalid map coordinates.");
+    return;
+  }
+
+  setForm((previous) => ({
+    ...previous,
+    latitude: lat.toFixed(7),
+    longitude: lon.toFixed(7),
+  }));
+
+  setSuggestions([]);
+
+  try {
+    const apiUrl = import.meta.env.VITE_API_URL;
+
+    if (!apiUrl) {
+      throw new Error("VITE_API_URL is not configured.");
     }
 
-    setForm((previous) => ({
-      ...previous,
-      latitude: lat.toFixed(7),
-      longitude: lon.toFixed(7),
-    }));
+    const url = `${apiUrl}/geocode/reverse?lat=${lat}&lon=${lon}`;
 
-    setSuggestions([]);
+    const response = await fetch(url);
 
-    try {
-      const params = new URLSearchParams({
-        lat: String(lat),
-        lon: String(lon),
-        lang: "en",
-      });
-
-      const response = await fetch(
-        `https://photon.komoot.io/reverse/?${params.toString()}`,
+    if (!response.ok) {
+      throw new Error(
+        `Reverse geocoding failed (${response.status})`
       );
-
-      if (!response.ok) {
-        throw new Error(`Reverse geocoding failed (${response.status})`);
-      }
-
-      const data = await response.json();
-
-      const properties = data.features?.[0]?.properties;
-
-      const address = properties ? getFullAddress(properties) : "";
-
-      if (address) {
-        selectedAddressRef.current = address;
-
-        setForm((previous) => ({
-          ...previous,
-          address,
-        }));
-      }
-    } catch (error) {
-      console.error("Reverse geocoding error:", error);
     }
-  };
+
+    const data = await response.json();
+
+    const properties = data.features?.[0]?.properties;
+
+    const address = properties
+      ? getFullAddress(properties)
+      : "";
+
+    if (address) {
+      selectedAddressRef.current = address;
+
+      setForm((previous) => ({
+        ...previous,
+        address,
+      }));
+    }
+  } catch (error) {
+    console.error("Reverse geocoding error:", error);
+    showError("Unable to fetch address. Please enter it manually.");
+  }
+};
 
   // Open create form
   const openCreateForm = () => {
